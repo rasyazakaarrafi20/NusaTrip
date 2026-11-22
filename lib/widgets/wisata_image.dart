@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/commons_image_service.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
+import 'package:adaptive_network_image/adaptive_network_image.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class WisataImage extends StatefulWidget {
   final String sumber;
@@ -33,13 +34,11 @@ class _WisataImageState extends State<WisataImage> {
 
   bool get _isUrl {
     final uri = Uri.tryParse(widget.sumber);
-    return uri != null &&
-        (uri.scheme == 'http' || uri.scheme == 'https');
+    return uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
   }
 
   String get _kataKunci {
-    if (widget.namaWisata != null &&
-        widget.namaWisata!.trim().isNotEmpty) {
+    if (widget.namaWisata != null && widget.namaWisata!.trim().isNotEmpty) {
       return widget.namaWisata!.trim();
     }
 
@@ -50,10 +49,7 @@ class _WisataImageState extends State<WisataImage> {
         : widget.sumber;
 
     return Uri.decodeComponent(namaFile)
-        .replaceAll(
-          RegExp(r'\.(jpg|jpeg|png|webp)$', caseSensitive: false),
-          '',
-        )
+        .replaceAll(RegExp(r'\.(jpg|jpeg|png|webp)$', caseSensitive: false), '')
         .replaceAll(RegExp(r'[-_]'), ' ');
   }
 
@@ -131,6 +127,7 @@ class _WisataImageState extends State<WisataImage> {
 
   Widget _gambarInternet(String url) {
     return CachedNetworkImage(
+      key: ValueKey(url),
       imageUrl: url,
       width: widget.width,
       height: widget.height,
@@ -167,10 +164,12 @@ class _WisataImageState extends State<WisataImage> {
       }
 
       return CachedNetworkImage(
+        key: ValueKey(widget.sumber),
         imageUrl: widget.sumber,
         width: widget.width,
         height: widget.height,
         fit: widget.fit,
+        fadeInDuration: Duration.zero,
         placeholder: (context, url) => _placeholder(),
         errorWidget: (context, url, error) {
           WidgetsBinding.instance.addPostFrameCallback((_) {

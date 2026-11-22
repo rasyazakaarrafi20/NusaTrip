@@ -1,135 +1,174 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 class ReviewForm extends StatefulWidget {
-  final Function(double rating, String komentar) onSubmit;
+  final String wisataId; // Sesuaikan dengan ID destinasi kamu
 
-  const ReviewForm({
-    super.key,
-    required this.onSubmit,
-  });
+  const ReviewForm({super.key, required this.wisataId});
 
   @override
   State<ReviewForm> createState() => _ReviewFormState();
 }
 
 class _ReviewFormState extends State<ReviewForm> {
-  double rating = 0;
-  final TextEditingController komentarController = TextEditingController();
+  final TextEditingController _reviewController = TextEditingController();
+  int _rating = 5;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
-    komentarController.dispose();
+    _reviewController.dispose();
     super.dispose();
   }
 
-  void kirimReview() {
-    if (rating == 0 || komentarController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Isi rating dan komentar terlebih dahulu.'),
-        ),
-      );
+  Future<void> _submitReview() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    if (_reviewController.text.trim().isEmpty) {
+      EasyLoading.showError('Review tidak boleh kosong');
       return;
     }
 
-    widget.onSubmit(
-      rating,
-      komentarController.text.trim(),
-    );
+    setState(() => _isSubmitting = true);
+    EasyLoading.show(status: 'Mengirim review...');
 
-    Navigator.pop(context);
+    try {
+      await Supabase.instance.client.from('reviews').insert({
+        'user_id': user.id,
+        'wisata_id': widget.wisataId,
+        'rating': _rating,
+        'komentar': _reviewController.text.trim(),
+      });
+
+      if (mounted) {
+        EasyLoading.dismiss();
+        EasyLoading.showSuccess(
+          'Review berhasil dikirim!',
+        ); // Notifikasi Sukses
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        EasyLoading.dismiss();
+        EasyLoading.showError('Gagal mengirim: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+    final user = Supabase.instance.client.auth.currentUser;
+
+    if (user == null) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.orange.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.orange.shade200),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline, color: Colors.orange),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Silahkan login terlebih dahulu untuk menulis review.',
+                style: TextStyle(color: Colors.orange),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/login');
+              },
+              child: const Text('Login'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Tulis Review',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          const Text(
-            'Rating kamu',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(5, (index) {
-              final nomorBintang = index + 1;
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Tulis Review Kamu',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, color: Colors.grey),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
 
+          // Widget Bintang untuk Rating
+          Row(
+            children: List.generate(5, (index) {
               return IconButton(
-                onPressed: () {
-                  setState(() {
-                    rating = nomorBintang.toDouble();
-                  });
-                },
                 icon: Icon(
-                  nomorBintang <= rating
-                      ? Icons.star
-                      : Icons.star_border,
+                  index < _rating ? Icons.star : Icons.star_border,
                   color: Colors.amber,
-                  size: 34,
                 ),
+                onPressed: () => setState(() => _rating = index + 1),
               );
             }),
           ),
+          const SizedBox(height: 8),
 
-          const SizedBox(height: 12),
-
+          // TextField Komentar
           TextField(
-            controller: komentarController,
-            maxLines: 4,
+            controller: _reviewController,
+            maxLines: 3,
             decoration: InputDecoration(
-              hintText: 'Tulis pengalamanmu...',
+              hintText: 'Bagaimana pengalaman liburanmu?',
               filled: true,
-              fillColor: const Color(0xFFF5F9FF),
+              fillColor: Colors.grey[100],
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
               ),
             ),
           ),
+          const SizedBox(height: 12),
 
-          const SizedBox(height: 16),
-
+          // Tombol Kirim
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: kirimReview,
+              onPressed: _isSubmitting ? null : _submitReview,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                backgroundColor: const Color(0xFF3A5EE0),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'Kirim Review',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text('Kirim Review'),
             ),
           ),
         ],

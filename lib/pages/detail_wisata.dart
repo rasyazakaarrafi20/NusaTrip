@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -111,10 +110,8 @@ class _DetailWisataState extends State<DetailWisata> {
       backgroundColor: theme.scaffoldBackgroundColor,
 
       appBar: AppBar(
-        backgroundColor:
-            theme.appBarTheme.backgroundColor ?? colors.primary,
-        foregroundColor:
-            theme.appBarTheme.foregroundColor ?? colors.onPrimary,
+        backgroundColor: theme.appBarTheme.backgroundColor ?? colors.primary,
+        foregroundColor: theme.appBarTheme.foregroundColor ?? colors.onPrimary,
         title: const Text(
           'Detail Destinasi',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -143,9 +140,7 @@ class _DetailWisataState extends State<DetailWisata> {
                 ),
               );
             },
-            icon: Icon(
-              isFavorite ? Icons.favorite : Icons.favorite_border,
-            ),
+            icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
           ),
         ],
       ),
@@ -213,11 +208,7 @@ class _DetailWisataState extends State<DetailWisata> {
 
                   Row(
                     children: [
-                      Icon(
-                        Icons.location_on,
-                        size: 20,
-                        color: colors.primary,
-                      ),
+                      Icon(Icons.location_on, size: 20, color: colors.primary),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
@@ -228,11 +219,7 @@ class _DetailWisataState extends State<DetailWisata> {
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.star,
-                        size: 20,
-                        color: Colors.amber,
-                      ),
+                      const Icon(Icons.star, size: 20, color: Colors.amber),
                       const SizedBox(width: 5),
                       Text(
                         widget.wisata.rating,
@@ -314,8 +301,12 @@ class _DetailWisataState extends State<DetailWisata> {
                       double.tryParse(widget.wisata.longitude) != null)
                     WisataMap(
                       namaWisata: widget.wisata.nama,
-                      latitude: double.parse(widget.wisata.latitude),
-                      longitude: double.parse(widget.wisata.longitude),
+                      latitude:
+                          double.tryParse(widget.wisata.latitude.toString()) ??
+                          -8.409518,
+                      longitude:
+                          double.tryParse(widget.wisata.longitude.toString()) ??
+                          115.188919,
                     )
                   else
                     Container(
@@ -342,9 +333,7 @@ class _DetailWisataState extends State<DetailWisata> {
                           Text(
                             'Gunakan tombol Google Maps untuk mencari lokasi.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                            ),
+                            style: TextStyle(color: colors.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -425,10 +414,7 @@ class _DetailWisataState extends State<DetailWisata> {
                     'Pilih waktu berkunjung yang sesuai.',
                   ),
 
-                  tipItem(
-                    Icons.backpack,
-                    'Bawa perlengkapan yang diperlukan.',
-                  ),
+                  tipItem(Icons.backpack, 'Bawa perlengkapan yang diperlukan.'),
 
                   tipItem(
                     Icons.wb_sunny,
@@ -458,7 +444,7 @@ class _DetailWisataState extends State<DetailWisata> {
                   const SizedBox(height: 28),
 
                   ReviewSection(
-                    idWisata: wisata.indexOf(widget.wisata) + 1,
+                    wisata: widget.wisata,
                     onReviewAdded: () {
                       setState(() {});
                     },
@@ -469,9 +455,7 @@ class _DetailWisataState extends State<DetailWisata> {
                   Center(
                     child: Text(
                       '© 2026 NusaTrip',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                   ),
                 ],
@@ -495,18 +479,11 @@ class _DetailWisataState extends State<DetailWisata> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            color: colors.primary,
-            size: 25,
-          ),
+          Icon(icon, color: colors.primary, size: 25),
           const SizedBox(height: 8),
           Text(
             title,
-            style: TextStyle(
-              color: colors.onSurfaceVariant,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
           ),
           const SizedBox(height: 3),
           Text(
@@ -536,18 +513,12 @@ class _DetailWisataState extends State<DetailWisata> {
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: colors.primary,
-          ),
+          Icon(icon, color: colors.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                color: colors.onSurface,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: colors.onSurface, fontSize: 14),
             ),
           ),
         ],

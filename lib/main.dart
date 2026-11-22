@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flex_color_scheme/flex_color_scheme.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 
 import 'fungsi/theme_controller.dart';
 
@@ -18,6 +20,34 @@ void main() async {
     anonKey: 'sb_publishable_d5VAD7vu-pOl2CeSr3-83Q_FFa6T6L6',
   );
 
+  final dio = Dio();
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) {
+        EasyLoading.show(status: 'Memuat...');
+        return handler.next(options);
+      },
+      onResponse: (response, handler) {
+        EasyLoading.dismiss();
+        return handler.next(response);
+      },
+      onError: (DioException e, handler) {
+        EasyLoading.dismiss();
+        EasyLoading.showError('Koneksi Error');
+        return handler.next(e);
+      },
+    ),
+  );
+
+  EasyLoading.instance
+    ..indicatorType = EasyLoadingIndicatorType.fadingCircle
+    ..loadingStyle = EasyLoadingStyle.custom
+    ..backgroundColor = Colors.white
+    ..indicatorColor = const Color(0xFF3A5EE0)
+    ..textColor = const Color(0xFF111A3A)
+    ..radius = 16.0
+    ..maskColor = Colors.black.withOpacity(0.5);
+
   runApp(const MyApp());
 }
 
@@ -32,86 +62,85 @@ class MyApp extends StatelessWidget {
     const textNavy = Color(0xFF111A3A);
     const textSecondary = Color(0xFF4B5675);
 
-    final ThemeData lightTheme = FlexThemeData.light(
-      primary: primaryColor,
-      secondary: accentColor,
-      appBarBackground: const Color(0xFF2563EB),
-      scaffoldBackground: bgColorLight,
-      appBarStyle: FlexAppBarStyle.background,
-      useMaterial3: true,
-    ).copyWith(
-      textTheme: GoogleFonts.plusJakartaSansTextTheme().copyWith(
-        bodyLarge: const TextStyle(color: textNavy),
-        bodyMedium: const TextStyle(color: textNavy),
-        bodySmall: const TextStyle(color: textSecondary),
-        titleLarge: const TextStyle(
-          color: textNavy,
-          fontWeight: FontWeight.bold,
-        ),
-        titleMedium: const TextStyle(
-          color: textNavy,
-          fontWeight: FontWeight.bold,
-        ),
-        titleSmall: const TextStyle(
-          color: textSecondary,
-          fontWeight: FontWeight.w600,
-        ),
-        labelLarge: const TextStyle(
-          color: textNavy,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      cardTheme: CardThemeData(
-        color: Colors.white,
-        elevation: 4,
-        shadowColor: Colors.black.withValues(alpha: 0.05),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+    final ThemeData lightTheme =
+        FlexThemeData.light(
+          primary: primaryColor,
+          secondary: accentColor,
+          appBarBackground: const Color(0xFF2563EB),
+          scaffoldBackground: bgColorLight,
+          appBarStyle: FlexAppBarStyle.background,
+          useMaterial3: true,
+        ).copyWith(
+          textTheme: GoogleFonts.plusJakartaSansTextTheme().copyWith(
+            bodyLarge: const TextStyle(color: textNavy),
+            bodyMedium: const TextStyle(color: textNavy),
+            bodySmall: const TextStyle(color: textSecondary),
+            titleLarge: const TextStyle(
+              color: textNavy,
+              fontWeight: FontWeight.bold,
+            ),
+            titleMedium: const TextStyle(
+              color: textNavy,
+              fontWeight: FontWeight.bold,
+            ),
+            titleSmall: const TextStyle(
+              color: textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+            labelLarge: const TextStyle(
+              color: textNavy,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          padding: const EdgeInsets.symmetric(
-            vertical: 16,
-            horizontal: 24,
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            elevation: 4,
+            shadowColor: Colors.black.withValues(alpha: 0.05),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
           ),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryColor,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
           ),
-        ),
-      ),
-      chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50),
-        ),
-      ),
-    );
+          chipTheme: ChipThemeData(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(50),
+            ),
+          ),
+        );
 
-    final ThemeData darkTheme = FlexThemeData.dark(
-      primary: const Color(0xFF91A9FF),
-      secondary: const Color(0xFFFFAB75),
-      appBarBackground: const Color(0xFF172554),
-      scaffoldBackground: const Color(0xFF10182B),
-      appBarStyle: FlexAppBarStyle.background,
-      useMaterial3: true,
-    ).copyWith(
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(
-        ThemeData.dark().textTheme,
-      ),
-      cardTheme: CardThemeData(
-        color: const Color(0xFF1B2540),
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
-      ),
-    );
+    final ThemeData darkTheme =
+        FlexThemeData.dark(
+          primary: const Color(0xFF91A9FF),
+          secondary: const Color(0xFFFFAB75),
+          appBarBackground: const Color(0xFF172554),
+          scaffoldBackground: const Color(0xFF10182B),
+          appBarStyle: FlexAppBarStyle.background,
+          useMaterial3: true,
+        ).copyWith(
+          textTheme: GoogleFonts.plusJakartaSansTextTheme(
+            ThemeData.dark().textTheme,
+          ),
+          cardTheme: CardThemeData(
+            color: const Color(0xFF1B2540),
+            elevation: 4,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+        );
 
     return AnimatedBuilder(
       animation: ThemeController.instance,
@@ -123,6 +152,7 @@ class MyApp extends StatelessWidget {
           darkTheme: darkTheme,
           themeMode: ThemeController.instance.themeMode,
           initialRoute: '/splash',
+          builder: EasyLoading.init(),
           routes: {
             '/splash': (context) => const SplashScreen(),
             '/login': (context) => const LoginPage(),

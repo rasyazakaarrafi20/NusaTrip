@@ -188,7 +188,7 @@ class _SearchPageState extends State<SearchPage> {
         mainAxisSpacing: 16,
         childAspectRatio: MediaQuery.of(context).size.width > 900
             ? 1.0
-            : (MediaQuery.of(context).size.width > 600 ? 0.9 : 0.8),
+            : (MediaQuery.of(context).size.width > 600 ? 0.8 : 0.70),
       ),
 
       itemBuilder: (context, index) {

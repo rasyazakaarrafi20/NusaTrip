@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -46,25 +45,21 @@ class _HomePageState extends State<HomePage> {
 
     _bannerController = PageController();
 
-    _bannerTimer = Timer.periodic(
-      const Duration(seconds: 4),
-      (timer) {
-        if (!mounted ||
-            !_bannerController.hasClients ||
-            _destinasiTerbaik.length <= 1) {
-          return;
-        }
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+      if (!mounted ||
+          !_bannerController.hasClients ||
+          _destinasiTerbaik.length <= 1) {
+        return;
+      }
 
-        final nextIndex =
-            (_bannerIndex + 1) % _destinasiTerbaik.length;
+      final nextIndex = (_bannerIndex + 1) % _destinasiTerbaik.length;
 
-        _bannerController.animateToPage(
-          nextIndex,
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeInOut,
-        );
-      },
-    );
+      _bannerController.animateToPage(
+        nextIndex,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    });
 
     _muatData();
   }
@@ -79,9 +74,7 @@ class _HomePageState extends State<HomePage> {
   void _bukaDetail(Wisata tempat) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => DetailWisata(wisata: tempat),
-      ),
+      MaterialPageRoute(builder: (context) => DetailWisata(wisata: tempat)),
     ).then((_) {
       if (mounted) {
         setState(() {});
@@ -109,8 +102,7 @@ class _HomePageState extends State<HomePage> {
     bool fallback = false;
 
     try {
-      final hasilWisata =
-          await WisataService().ambilDestinasi();
+      final hasilWisata = await WisataService().ambilDestinasi();
 
       debugPrint('========== DAFTAR DESTINASI API ==========');
 
@@ -137,17 +129,11 @@ class _HomePageState extends State<HomePage> {
     }
 
     try {
-      final hasilKategori =
-          await KategoriService().ambilKategori();
+      final hasilKategori = await KategoriService().ambilKategori();
 
       if (hasilKategori.isNotEmpty) {
         _daftarKategori = [
-          Kategori(
-            id: 0,
-            nama: 'Semua',
-            icon: Icons.apps,
-            slug: 'semua',
-          ),
+          Kategori(id: 0, nama: 'Semua', icon: Icons.apps, slug: 'semua'),
           ...hasilKategori,
         ];
       } else {
@@ -188,36 +174,16 @@ class _HomePageState extends State<HomePage> {
 
   List<Kategori> _kategoriFallback() {
     return [
-      Kategori(
-        id: 0,
-        nama: 'Semua',
-        icon: Icons.apps,
-        slug: 'semua',
-      ),
-      Kategori(
-        id: 1,
-        nama: 'Alam',
-        icon: Icons.park,
-        slug: 'alam',
-      ),
+      Kategori(id: 0, nama: 'Semua', icon: Icons.apps, slug: 'semua'),
+      Kategori(id: 1, nama: 'Alam', icon: Icons.park, slug: 'alam'),
       Kategori(
         id: 2,
         nama: 'Budaya',
         icon: Icons.temple_buddhist,
         slug: 'budaya',
       ),
-      Kategori(
-        id: 3,
-        nama: 'Pantai',
-        icon: Icons.beach_access,
-        slug: 'pantai',
-      ),
-      Kategori(
-        id: 4,
-        nama: 'Gunung',
-        icon: Icons.terrain,
-        slug: 'gunung',
-      ),
+      Kategori(id: 3, nama: 'Pantai', icon: Icons.beach_access, slug: 'pantai'),
+      Kategori(id: 4, nama: 'Gunung', icon: Icons.terrain, slug: 'gunung'),
     ];
   }
 
@@ -242,8 +208,7 @@ class _HomePageState extends State<HomePage> {
         });
 
         if (tempat.daftarKategori.isEmpty) {
-          cocokKategori =
-              tempat.kategori.toLowerCase() == kategoriDicari;
+          cocokKategori = tempat.kategori.toLowerCase() == kategoriDicari;
         }
       }
 
@@ -284,18 +249,11 @@ class _HomePageState extends State<HomePage> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const ProfilePage(),
-                ),
+                MaterialPageRoute(builder: (context) => const ProfilePage()),
               );
             },
-            style: TextButton.styleFrom(
-              foregroundColor: appBarForeground,
-            ),
-            icon: Icon(
-              Icons.person_outline,
-              color: appBarForeground,
-            ),
+            style: TextButton.styleFrom(foregroundColor: appBarForeground),
+            icon: Icon(Icons.person_outline, color: appBarForeground),
             label: Text(
               'Profil',
               style: TextStyle(
@@ -327,9 +285,7 @@ class _HomePageState extends State<HomePage> {
 
               Text(
                 'Temukan destinasi wisata terbaik di seluruh nusantara.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 13,
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
               ),
 
               const SizedBox(height: 18),
@@ -338,9 +294,7 @@ class _HomePageState extends State<HomePage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => const SearchPage(),
-                    ),
+                    MaterialPageRoute(builder: (context) => const SearchPage()),
                   );
                 },
                 borderRadius: BorderRadius.circular(30),
@@ -362,10 +316,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.search,
-                        color: colors.onSurfaceVariant,
-                      ),
+                      Icon(Icons.search, color: colors.onSurfaceVariant),
                       const SizedBox(width: 10),
                       Text(
                         'Cari destinasi...',
@@ -423,9 +374,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   child: Text(
                     'Belum ada destinasi untuk ditampilkan.',
-                    style: TextStyle(
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),
 
@@ -434,25 +383,20 @@ class _HomePageState extends State<HomePage> {
               if (_destinasiTerbaik.length > 1)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    _destinasiTerbaik.length,
-                    (index) {
-                      final aktif = _bannerIndex == index;
+                  children: List.generate(_destinasiTerbaik.length, (index) {
+                    final aktif = _bannerIndex == index;
 
-                      return AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: aktif ? 22 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: aktif
-                              ? colors.primary
-                              : colors.outlineVariant,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      );
-                    },
-                  ),
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: aktif ? 22 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: aktif ? colors.primary : colors.outlineVariant,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    );
+                  }),
                 ),
 
               const SizedBox(height: 22),
@@ -469,9 +413,7 @@ class _HomePageState extends State<HomePage> {
                   onTripTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (context) => const TripPage(),
-                      ),
+                      MaterialPageRoute(builder: (context) => const TripPage()),
                     ).then((_) {
                       if (mounted) {
                         setState(() {});
@@ -492,9 +434,7 @@ class _HomePageState extends State<HomePage> {
               if (_sedangMemuat)
                 const Padding(
                   padding: EdgeInsets.all(40),
-                  child: Center(
-                    child: CircularProgressIndicator(),
-                  ),
+                  child: Center(child: CircularProgressIndicator()),
                 )
               else if (hasilPencarian.isEmpty)
                 Center(
@@ -502,9 +442,7 @@ class _HomePageState extends State<HomePage> {
                     padding: const EdgeInsets.all(40),
                     child: Text(
                       'Destinasi tidak ditemukan',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                      ),
+                      style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                   ),
                 )
@@ -513,8 +451,7 @@ class _HomePageState extends State<HomePage> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: hasilPencarian.length,
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: lebarLayar > 900
                         ? 4
                         : (lebarLayar > 600 ? 3 : 2),
@@ -522,12 +459,13 @@ class _HomePageState extends State<HomePage> {
                     mainAxisSpacing: 16,
                     childAspectRatio: lebarLayar > 900
                         ? 1.0
-                        : (lebarLayar > 600 ? 0.9 : 0.8),
+                        : (lebarLayar > 600 ? 0.7 : 0.65),
                   ),
                   itemBuilder: (context, index) {
                     final tempat = hasilPencarian[index];
 
                     return DestinationCard(
+                      key: ValueKey(tempat.id),
                       wisata: tempat,
                       isFavorite: FavoriteData.cekFavorit(tempat),
                       onTap: () => _bukaDetail(tempat),
@@ -541,10 +479,7 @@ class _HomePageState extends State<HomePage> {
                   padding: EdgeInsets.only(top: 12),
                   child: Text(
                     'Sebagian data API gagal dimuat. Data lokal digunakan sebagai cadangan.',
-                    style: TextStyle(
-                      color: Colors.orange,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: Colors.orange, fontSize: 11),
                   ),
                 ),
 

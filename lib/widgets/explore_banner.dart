@@ -33,6 +33,7 @@ class ExploreBanner extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             WisataImage(
+              key: ValueKey(wisata.gambar),
               sumber: wisata.gambar,
               namaWisata: wisata.nama,
               fallbackAsset: wisata.gambarFallbackLokal,

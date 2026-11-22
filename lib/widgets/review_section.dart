@@ -1,68 +1,96 @@
-
 import 'package:flutter/material.dart';
 
-import '../fungsi/review_data.dart';
-import '../fungsi/user_data.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'review_form.dart';
 
-class ReviewSection extends StatelessWidget {
-  final int idWisata;
+class ReviewSection extends StatefulWidget {
+  final dynamic wisata;
   final VoidCallback onReviewAdded;
 
   const ReviewSection({
     super.key,
-    required this.idWisata,
+    required this.wisata,
     required this.onReviewAdded,
   });
 
+  @override
+  State<ReviewSection> createState() => _ReviewSectionState();
+}
+
+class _ReviewSectionState extends State<ReviewSection> {
+  List<dynamic> _reviews = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _ambilDataReview();
+  }
+
+  Future<void> _ambilDataReview() async {
+    setState(() => _isLoading = true);
+    try {
+      final response = await Supabase.instance.client
+          .from('reviews')
+          .select()
+          .eq(
+            'wisata_id',
+            widget.wisata.id.toString(),
+          ); // Filter berdasarkan ID wisata
+
+      if (mounted) {
+        setState(() {
+          _reviews = response;
+        });
+      }
+    } catch (e) {
+      debugPrint('Gagal mengambil review: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   void bukaFormReview(BuildContext context) {
-    if (userAktif == null) {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Silakan login terlebih dahulu.'),
-        ),
+        const SnackBar(content: Text('Silakan login terlebih dahulu.')),
       );
       return;
     }
 
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
-        side: BorderSide(
-          color: colors.outlineVariant,
-        ),
-      ),
+      barrierDismissible: false,
       builder: (context) {
-        return ReviewForm(
-          onSubmit: (rating, komentar) {
-            tambahReview(
-              idUser: userAktif!.id,
-              idWisata: idWisata,
-              rating: rating,
-              komentar: komentar,
-            );
-
-            onReviewAdded();
-          },
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context)
+                  .viewInsets
+                  .bottom, // Biar gak ketutup keyboard
+            ),
+            // Panggil ReviewForm kamu
+            child: ReviewForm(wisataId: widget.wisata.id.toString()),
+          ),
         );
       },
-    );
+    ).then((_) {
+      // Setelah dialog ditutup, refresh data review
+      _ambilDataReview();
+      widget.onReviewAdded();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-
-    final reviews = reviewUntukWisata(idWisata);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,27 +107,24 @@ class ReviewSection extends StatelessWidget {
               ),
             ),
             Text(
-              '${reviews.length} review',
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 12,
-              ),
+              _isLoading ? 'Memuat...' : '${_reviews.length} review',
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
             ),
           ],
         ),
 
         const SizedBox(height: 12),
 
-        if (reviews.isEmpty)
+        if (_isLoading)
+          const Center(child: CircularProgressIndicator())
+        else if (_reviews.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: colors.outlineVariant,
-              ),
+              border: Border.all(color: colors.outlineVariant),
             ),
             child: Column(
               children: [
@@ -130,9 +155,7 @@ class ReviewSection extends StatelessWidget {
           )
         else
           Column(
-            children: reviews.map((review) {
-              final user = cariUser(review.idUser);
-
+            children: _reviews.map((review) {
               return Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 10),
@@ -140,9 +163,7 @@ class ReviewSection extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: colors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: colors.outlineVariant,
-                  ),
+                  border: Border.all(color: colors.outlineVariant),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,7 +181,7 @@ class ReviewSection extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            user?.nama ?? 'Pengguna',
+                            'Pengguna',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: colors.onSurface,
@@ -206,12 +227,8 @@ class ReviewSection extends StatelessWidget {
             label: const Text('Tulis Review'),
             style: OutlinedButton.styleFrom(
               foregroundColor: colors.primary,
-              side: BorderSide(
-                color: colors.primary,
-              ),
-              padding: const EdgeInsets.symmetric(
-                vertical: 13,
-              ),
+              side: BorderSide(color: colors.primary),
+              padding: const EdgeInsets.symmetric(vertical: 13),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

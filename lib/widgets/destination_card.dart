@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/wisata.dart';
@@ -38,11 +37,7 @@ class _DestinationCardState extends State<DestinationCard> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          transform: Matrix4.translationValues(
-            0,
-            _isHovered ? -4 : 0,
-            0,
-          ),
+          transform: Matrix4.translationValues(0, _isHovered ? -4 : 0, 0),
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: BorderRadius.circular(20),
@@ -71,10 +66,10 @@ class _DestinationCardState extends State<DestinationCard> {
                   fit: StackFit.expand,
                   children: [
                     WisataImage(
+                      key: ValueKey(widget.wisata.gambar),
                       sumber: widget.wisata.gambar,
                       namaWisata: widget.wisata.nama,
-                      fallbackAsset:
-                          widget.wisata.gambarFallbackLokal,
+                      fallbackAsset: widget.wisata.gambarFallbackLokal,
                       width: double.infinity,
                       height: double.infinity,
                       fit: BoxFit.cover,
@@ -104,9 +99,7 @@ class _DestinationCardState extends State<DestinationCard> {
                       top: 10,
                       right: 10,
                       child: Material(
-                        color: colors.surface.withValues(
-                          alpha: 0.95,
-                        ),
+                        color: colors.surface.withValues(alpha: 0.95),
                         shape: const CircleBorder(),
                         elevation: 4,
                         child: InkWell(
@@ -142,10 +135,7 @@ class _DestinationCardState extends State<DestinationCard> {
                           color: colors.surface,
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black12,
-                              blurRadius: 4,
-                            ),
+                            BoxShadow(color: Colors.black12, blurRadius: 4),
                           ],
                         ),
                         child: Row(
@@ -177,12 +167,7 @@ class _DestinationCardState extends State<DestinationCard> {
               Expanded(
                 flex: 4,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    12,
-                    10,
-                    12,
-                    10,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -235,9 +220,7 @@ class _DestinationCardState extends State<DestinationCard> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: colors.primary.withValues(
-                            alpha: 0.12,
-                          ),
+                          color: colors.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(

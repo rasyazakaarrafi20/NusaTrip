@@ -44,6 +44,12 @@ dependencies:
   fluttermoji: ^1.0.2
   inspireui: ^2.4.2
   flex_color_scheme: 8.4.0
+  go_router: ^18.1.4
+  flutter_easyloading: ^4.0.2
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  adaptive_network_image: ^0.1.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
