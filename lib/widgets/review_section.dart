@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'review_form.dart';
@@ -19,7 +19,7 @@ class ReviewSection extends StatefulWidget {
 }
 
 class _ReviewSectionState extends State<ReviewSection> {
-  List<dynamic> _reviews = [];
+  List<Map<String, dynamic>> _reviews = [];
   bool _isLoading = true;
 
   @override
@@ -29,33 +29,43 @@ class _ReviewSectionState extends State<ReviewSection> {
   }
 
   Future<void> _ambilDataReview() async {
+    if (!mounted) return;
+
     setState(() => _isLoading = true);
+
     try {
       final response = await Supabase.instance.client
           .from('reviews')
-          .select()
-          .eq(
-            'wisata_id',
-            widget.wisata.id.toString(),
-          ); // Filter berdasarkan ID wisata
+          .select(
+            '*, profiles!reviews_user_profile_fkey('
+            'full_name, avatar_url, avatar_mode'
+            ')',
+          )
+          .eq('wisata_id', widget.wisata.id.toString())
+          .order('created_at', ascending: false);
 
-      if (mounted) {
-        setState(() {
-          _reviews = response;
-        });
-      }
+      if (!mounted) return;
+
+      setState(() {
+        _reviews = List<Map<String, dynamic>>.from(response);
+      });
     } catch (e) {
       debugPrint('Gagal mengambil review: $e');
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   void bukaFormReview(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
+
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Silakan login terlebih dahulu.')),
+        const SnackBar(
+          content: Text('Silakan login terlebih dahulu.'),
+        ),
       );
       return;
     }
@@ -71,17 +81,17 @@ class _ReviewSectionState extends State<ReviewSection> {
           insetPadding: const EdgeInsets.symmetric(horizontal: 20),
           child: Padding(
             padding: EdgeInsets.only(
-              bottom: MediaQuery.of(context)
-                  .viewInsets
-                  .bottom, // Biar gak ketutup keyboard
+              bottom: MediaQuery.of(context).viewInsets.bottom,
             ),
-            // Panggil ReviewForm kamu
-            child: ReviewForm(wisataId: widget.wisata.id.toString()),
+            child: ReviewForm(
+              wisataId: widget.wisata.id.toString(),
+            ),
           ),
         );
       },
     ).then((_) {
-      // Setelah dialog ditutup, refresh data review
+      if (!mounted) return;
+
       _ambilDataReview();
       widget.onReviewAdded();
     });
@@ -89,8 +99,7 @@ class _ReviewSectionState extends State<ReviewSection> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,7 +117,10 @@ class _ReviewSectionState extends State<ReviewSection> {
             ),
             Text(
               _isLoading ? 'Memuat...' : '${_reviews.length} review',
-              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           ],
         ),
@@ -116,7 +128,9 @@ class _ReviewSectionState extends State<ReviewSection> {
         const SizedBox(height: 12),
 
         if (_isLoading)
-          const Center(child: CircularProgressIndicator())
+          const Center(
+            child: CircularProgressIndicator(),
+          )
         else if (_reviews.isEmpty)
           Container(
             width: double.infinity,
@@ -124,7 +138,9 @@ class _ReviewSectionState extends State<ReviewSection> {
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.outlineVariant),
+              border: Border.all(
+                color: colors.outlineVariant,
+              ),
             ),
             child: Column(
               children: [
@@ -156,6 +172,38 @@ class _ReviewSectionState extends State<ReviewSection> {
         else
           Column(
             children: _reviews.map((review) {
+              final profileData = review['profiles'];
+
+              final profile = profileData is Map
+                  ? Map<String, dynamic>.from(profileData)
+                  : <String, dynamic>{};
+
+              final nama = profile['full_name']
+                      ?.toString()
+                      .trim()
+                      .isNotEmpty ==
+                  true
+                  ? profile['full_name'].toString()
+                  : 'Pengguna NusaTrip';
+
+              final avatarUrl =
+                  profile['avatar_url']?.toString() ?? '';
+
+              final avatarMode =
+                  profile['avatar_mode']?.toString() ?? 'photo';
+
+              final rating = ((review['rating'] as num?)
+                          ?.round() ??
+                      0)
+                  .clamp(0, 5)
+                  .toInt();
+
+              final komentar =
+                  review['komentar']?.toString() ?? '';
+
+              final gunakanFoto = avatarMode != 'fluttermoji' &&
+                  avatarUrl.isNotEmpty;
+
               return Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 10),
@@ -163,34 +211,65 @@ class _ReviewSectionState extends State<ReviewSection> {
                 decoration: BoxDecoration(
                   color: colors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.outlineVariant),
+                  border: Border.all(
+                    color: colors.outlineVariant,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        CircleAvatar(
-                          radius: 18,
-                          backgroundColor: colors.primaryContainer,
-                          child: Icon(
-                            Icons.person,
-                            color: colors.onPrimaryContainer,
+                        ClipOval(
+                          child: SizedBox(
+                            width: 38,
+                            height: 38,
+                            child: gunakanFoto
+                                ? Image.network(
+                                    avatarUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (
+                                      context,
+                                      error,
+                                      stackTrace,
+                                    ) {
+                                      return Container(
+                                        color: colors.primaryContainer,
+                                        child: Icon(
+                                          Icons.person,
+                                          color: colors.onPrimaryContainer,
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : Container(
+                                    color: colors.primaryContainer,
+                                    child: Icon(
+                                      Icons.person,
+                                      color: colors.onPrimaryContainer,
+                                    ),
+                                  ),
                           ),
                         ),
+
                         const SizedBox(width: 10),
+
                         Expanded(
                           child: Text(
-                            'Pengguna',
+                            nama,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: colors.onSurface,
                             ),
                           ),
                         ),
+
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: List.generate(
-                            review.rating.round(),
+                            rating,
                             (index) => const Icon(
                               Icons.star,
                               size: 16,
@@ -204,7 +283,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                     const SizedBox(height: 10),
 
                     Text(
-                      review.komentar,
+                      komentar,
                       style: TextStyle(
                         fontSize: 13,
                         height: 1.4,
@@ -227,8 +306,12 @@ class _ReviewSectionState extends State<ReviewSection> {
             label: const Text('Tulis Review'),
             style: OutlinedButton.styleFrom(
               foregroundColor: colors.primary,
-              side: BorderSide(color: colors.primary),
-              padding: const EdgeInsets.symmetric(vertical: 13),
+              side: BorderSide(
+                color: colors.primary,
+              ),
+              padding: const EdgeInsets.symmetric(
+                vertical: 13,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

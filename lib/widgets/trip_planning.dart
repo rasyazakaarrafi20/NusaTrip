@@ -1,10 +1,12 @@
 
 import 'package:flutter/material.dart';
+
 import '../fungsi/trip_data.dart';
 import '../models/trip_plan.dart';
 
 class TripPlanning extends StatefulWidget {
   final String namaWisata;
+  final String wisataId;
   final VoidCallback onMaps;
   final VoidCallback onTiket;
   final VoidCallback onPenginapan;
@@ -12,6 +14,7 @@ class TripPlanning extends StatefulWidget {
   const TripPlanning({
     super.key,
     required this.namaWisata,
+    required this.wisataId,
     required this.onMaps,
     required this.onTiket,
     required this.onPenginapan,
@@ -24,6 +27,7 @@ class TripPlanning extends StatefulWidget {
 class _TripPlanningState extends State<TripPlanning> {
   DateTime? tanggalMulai;
   DateTime? tanggalSelesai;
+  bool _sedangMenyimpan = false;
 
   final TextEditingController catatanController =
       TextEditingController();
@@ -32,6 +36,7 @@ class _TripPlanningState extends State<TripPlanning> {
     required bool tanggalMulaiPilih,
   }) async {
     final now = DateTime.now();
+
     final tanggal = await showDatePicker(
       context: context,
       initialDate: tanggalMulaiPilih
@@ -41,6 +46,7 @@ class _TripPlanningState extends State<TripPlanning> {
       lastDate: DateTime(2035),
       builder: (context, child) {
         final theme = Theme.of(context);
+
         return Theme(
           data: theme.copyWith(
             colorScheme: theme.colorScheme.copyWith(
@@ -55,7 +61,7 @@ class _TripPlanningState extends State<TripPlanning> {
       },
     );
 
-    if (tanggal == null) return;
+    if (tanggal == null || !mounted) return;
 
     setState(() {
       if (tanggalMulaiPilih) {
@@ -71,7 +77,18 @@ class _TripPlanningState extends State<TripPlanning> {
     });
   }
 
-  void simpanRencana() {
+  Future<void> simpanRencana() async {
+    if (_sedangMenyimpan) return;
+
+    if (widget.wisataId.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ID destinasi tidak tersedia.'),
+        ),
+      );
+      return;
+    }
+
     if (tanggalMulai == null || tanggalSelesai == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -94,29 +111,52 @@ class _TripPlanningState extends State<TripPlanning> {
       return;
     }
 
-    final trip = TripPlan(
-      id: TripData.rencana.length + 1,
-      namaWisata: widget.namaWisata,
-      tanggalMulai: tanggalMulai!,
-      tanggalSelesai: tanggalSelesai!,
-      catatan: catatanController.text.trim(),
-    );
-
-    TripData.tambah(trip);
-
     setState(() {
-      tanggalMulai = null;
-      tanggalSelesai = null;
-      catatanController.clear();
+      _sedangMenyimpan = true;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          '✅ Rencana perjalanan berhasil disimpan.',
+    try {
+      final trip = TripPlan(
+        id: '',
+        wisataId: widget.wisataId,
+        namaWisata: widget.namaWisata,
+        tanggalMulai: tanggalMulai!,
+        tanggalSelesai: tanggalSelesai!,
+        catatan: catatanController.text.trim(),
+      );
+
+      await TripData.tambah(trip);
+
+      if (!mounted) return;
+
+      setState(() {
+        tanggalMulai = null;
+        tanggalSelesai = null;
+        catatanController.clear();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Rencana perjalanan berhasil disimpan!',
+          ),
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan rencana: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _sedangMenyimpan = false;
+        });
+      }
+    }
   }
 
   String formatTanggal(DateTime? tanggal) {
@@ -196,9 +236,7 @@ class _TripPlanningState extends State<TripPlanning> {
               ),
             ],
           ),
-
           const SizedBox(height: 8),
-
           Text(
             'Atur jadwal perjalananmu sebelum berangkat.',
             style: TextStyle(
@@ -206,13 +244,9 @@ class _TripPlanningState extends State<TripPlanning> {
               fontSize: 14,
             ),
           ),
-
           const SizedBox(height: 22),
-
           _label('Tanggal Mulai', textColor),
-
           const SizedBox(height: 8),
-
           _dateField(
             tanggal: tanggalMulai,
             onTap: () => pilihTanggal(
@@ -224,13 +258,9 @@ class _TripPlanningState extends State<TripPlanning> {
             secondaryColor: secondaryColor,
             primaryColor: primaryColor,
           ),
-
           const SizedBox(height: 18),
-
           _label('Tanggal Selesai', textColor),
-
           const SizedBox(height: 8),
-
           _dateField(
             tanggal: tanggalSelesai,
             onTap: () => pilihTanggal(
@@ -242,13 +272,9 @@ class _TripPlanningState extends State<TripPlanning> {
             secondaryColor: secondaryColor,
             primaryColor: primaryColor,
           ),
-
           const SizedBox(height: 18),
-
           _label('Catatan Perjalanan', textColor),
-
           const SizedBox(height: 8),
-
           TextField(
             controller: catatanController,
             maxLines: 4,
@@ -277,18 +303,28 @@ class _TripPlanningState extends State<TripPlanning> {
               ),
             ),
           ),
-
           const SizedBox(height: 20),
-
           SizedBox(
             width: double.infinity,
             height: 50,
             child: ElevatedButton.icon(
-              onPressed: simpanRencana,
-              icon: const Icon(Icons.save_outlined),
-              label: const Text(
-                'Simpan Rencana',
-                style: TextStyle(
+              onPressed: _sedangMenyimpan
+                  ? null
+                  : simpanRencana,
+              icon: _sedangMenyimpan
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: Text(
+                _sedangMenyimpan
+                    ? 'Menyimpan...'
+                    : 'Simpan Rencana',
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -301,13 +337,9 @@ class _TripPlanningState extends State<TripPlanning> {
               ),
             ),
           ),
-
           const SizedBox(height: 22),
-
           Divider(color: borderColor),
-
           const SizedBox(height: 12),
-
           Text(
             'Layanan Perjalanan',
             style: TextStyle(
@@ -316,9 +348,7 @@ class _TripPlanningState extends State<TripPlanning> {
               color: textColor,
             ),
           ),
-
           const SizedBox(height: 12),
-
           Row(
             children: [
               Expanded(

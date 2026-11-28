@@ -45,6 +45,8 @@ class _SearchPageState extends State<SearchPage> {
   Future<void> _ambilDataApi() async {
     try {
       final hasil = await WisataService().ambilDestinasi();
+      await FavoriteData.muatFavorit(hasil);
+      if (!mounted) return;
       setState(() {
         _semuaWisata = hasil;
         _sedangMemuat = false;

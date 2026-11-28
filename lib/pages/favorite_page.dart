@@ -1,8 +1,8 @@
-
 import 'package:flutter/material.dart';
 
-import '/fungsi/favorite_data.dart';
-import '/models/wisata.dart';
+import '../fungsi/favorite_data.dart';
+import '../models/wisata.dart';
+import '../services/wisata_service.dart';
 import '../widgets/wisata_image.dart';
 import 'detail_wisata.dart';
 import 'profile_page.dart';
@@ -20,23 +20,101 @@ class FavoritePage extends StatefulWidget {
 }
 
 class FavoritePageState extends State<FavoritePage> {
-  void hapusFavorit(Wisata tempat) {
+  List<Wisata> _daftarFavorit = [];
+  bool _sedangMemuat = true;
+  String? _pesanError;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatFavorit();
+  }
+
+  Future<void> _muatFavorit() async {
+    if (mounted) {
+      setState(() {
+        _sedangMemuat = true;
+        _pesanError = null;
+      });
+    }
+
+    try {
+      // Detail destinasi diambil dari API, bukan dibuat ulang di Supabase.
+      final semuaWisata = await WisataService().ambilDestinasi();
+      await FavoriteData.muatFavorit(semuaWisata);
+
+      if (!mounted) return;
+      setState(() {
+        _daftarFavorit = List<Wisata>.from(FavoriteData.favorit);
+        _sedangMemuat = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pesanError = 'Favorit gagal dimuat. Periksa koneksi lalu coba lagi.';
+        _sedangMemuat = false;
+      });
+      debugPrint('Gagal memuat halaman favorit: $e');
+    }
+  }
+
+  Future<void> hapusFavorit(Wisata tempat) async {
+    await FavoriteData.hapus(tempat);
+    if (!mounted) return;
+
     setState(() {
-      FavoriteData.hapus(tempat);
+      _daftarFavorit.removeWhere(
+        (item) => item.id?.toString() == tempat.id?.toString(),
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final daftarFavorit = FavoriteData.favorit;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
     final appBarBackground =
         theme.appBarTheme.backgroundColor ?? colors.primary;
-
     final appBarForeground =
         theme.appBarTheme.foregroundColor ?? colors.onPrimary;
+
+    Widget isiKosong(String pesan, {bool error = false}) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              error ? Icons.cloud_off : Icons.favorite_border,
+              size: 70,
+              color: colors.onSurfaceVariant,
+            ),
+            const SizedBox(height: 15),
+            Text(
+              pesan,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (error) ...[
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: _muatFavorit,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Coba Lagi'),
+              ),
+            ] else ...[
+              const SizedBox(height: 5),
+              Text(
+                'Tambahkan destinasi dengan menekan ❤️',
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -83,175 +161,150 @@ class FavoritePageState extends State<FavoritePage> {
               ]
             : null,
       ),
-      body: daftarFavorit.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.favorite_border,
-                    size: 70,
-                    color: colors.onSurfaceVariant,
-                  ),
-                  const SizedBox(height: 15),
-                  Text(
-                    'Belum ada destinasi favorit',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Tambahkan destinasi dengan menekan ❤️',
-                    style: TextStyle(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                int crossAxisCount = 1;
+      body: _sedangMemuat
+          ? const Center(child: CircularProgressIndicator())
+          : _pesanError != null
+              ? isiKosong(_pesanError!, error: true)
+              : _daftarFavorit.isEmpty
+                  ? isiKosong('Belum ada destinasi favorit')
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        int crossAxisCount = 1;
+                        if (constraints.maxWidth > 900) {
+                          crossAxisCount = 4;
+                        } else if (constraints.maxWidth > 600) {
+                          crossAxisCount = 3;
+                        } else if (constraints.maxWidth > 400) {
+                          crossAxisCount = 2;
+                        }
 
-                if (constraints.maxWidth > 900) {
-                  crossAxisCount = 4;
-                } else if (constraints.maxWidth > 600) {
-                  crossAxisCount = 3;
-                } else if (constraints.maxWidth > 400) {
-                  crossAxisCount = 2;
-                }
+                        return GridView.builder(
+                          padding: const EdgeInsets.all(20),
+                          itemCount: _daftarFavorit.length,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: crossAxisCount,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                            mainAxisExtent: 230,
+                          ),
+                          itemBuilder: (context, index) {
+                            final tempat = _daftarFavorit[index];
 
-                return GridView.builder(
-                  padding: const EdgeInsets.all(20),
-                  itemCount: daftarFavorit.length,
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    mainAxisExtent: 230,
-                  ),
-                  itemBuilder: (context, index) {
-                    final tempat = daftarFavorit[index];
-
-                    return Card(
-                      color: colors.surface,
-                      elevation: 3,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  DetailWisata(wisata: tempat),
-                            ),
-                          ).then((_) {
-                            if (mounted) {
-                              setState(() {});
-                            }
-                          });
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              height: 140,
-                              width: double.infinity,
-                              child: WisataImage(
-                                sumber: tempat.gambar,
-                                namaWisata: tempat.nama,
-                                fallbackAsset:
-                                    tempat.gambarFallbackLokal,
-                                fit: BoxFit.cover,
+                            return Card(
+                              color: colors.surface,
+                              elevation: 3,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
                               ),
-                            ),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.center,
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          DetailWisata(wisata: tempat),
+                                    ),
+                                  ).then((_) {
+                                    if (mounted) _muatFavorit();
+                                  });
+                                },
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            tempat.nama,
-                                            style: theme.textTheme
-                                                .titleSmall
-                                                ?.copyWith(
-                                              fontSize: 15,
-                                              fontWeight:
-                                                  FontWeight.bold,
-                                            ),
-                                            maxLines: 1,
-                                            overflow:
-                                                TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              Icon(
-                                                Icons.location_on,
-                                                size: 14,
-                                                color: colors
-                                                    .onSurfaceVariant,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Expanded(
-                                                child: Text(
-                                                  tempat.lokasi,
-                                                  style: TextStyle(
-                                                    color: colors
-                                                        .onSurfaceVariant,
-                                                    fontSize: 12,
-                                                  ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow
-                                                      .ellipsis,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
+                                    SizedBox(
+                                      height: 140,
+                                      width: double.infinity,
+                                      child: WisataImage(
+                                        sumber: tempat.gambar,
+                                        namaWisata: tempat.nama,
+                                        fallbackAsset:
+                                            tempat.gambarFallbackLokal,
+                                        fit: BoxFit.cover,
                                       ),
                                     ),
-                                    IconButton(
-                                      onPressed: () =>
-                                          hapusFavorit(tempat),
-                                      icon: const Icon(
-                                        Icons.favorite,
-                                        color: Colors.red,
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 8,
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    tempat.nama,
+                                                    style: theme
+                                                        .textTheme.titleSmall
+                                                        ?.copyWith(
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.location_on,
+                                                        size: 14,
+                                                        color: colors
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Expanded(
+                                                        child: Text(
+                                                          tempat.lokasi,
+                                                          style: TextStyle(
+                                                            color: colors
+                                                                .onSurfaceVariant,
+                                                            fontSize: 12,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            IconButton(
+                                              onPressed: () =>
+                                                  hapusFavorit(tempat),
+                                              icon: const Icon(
+                                                Icons.favorite,
+                                                color: Colors.red,
+                                              ),
+                                              padding: EdgeInsets.zero,
+                                              constraints:
+                                                  const BoxConstraints(),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      padding: EdgeInsets.zero,
-                                      constraints:
-                                          const BoxConstraints(),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+                            );
+                          },
+                        );
+                      },
+                    ),
     );
   }
 }

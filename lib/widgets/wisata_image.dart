@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../services/commons_image_service.dart';
-
-import 'package:adaptive_network_image/adaptive_network_image.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class WisataImage extends StatefulWidget {

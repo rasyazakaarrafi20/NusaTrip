@@ -146,6 +146,12 @@ class _HomePageState extends State<HomePage> {
       fallback = true;
     }
 
+    try {
+      await FavoriteData.muatFavorit(_daftarWisata);
+    } catch (e) {
+      debugPrint('Gagal sinkronisasi favorit Home: $e');
+    }
+
     if (!mounted) return;
 
     _ambilDestinasiTerbaik();

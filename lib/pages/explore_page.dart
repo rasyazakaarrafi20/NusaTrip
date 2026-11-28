@@ -115,6 +115,12 @@ class _ExplorePageState extends State<ExplorePage> {
       }
     }
 
+    try {
+      await FavoriteData.muatFavorit(_daftarWisata);
+    } catch (e) {
+      debugPrint('Gagal sinkronisasi favorit Explore: $e');
+    }
+
     if (!mounted) return;
 
     setState(() {

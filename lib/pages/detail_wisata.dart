@@ -22,6 +22,71 @@ class DetailWisata extends StatefulWidget {
 class _DetailWisataState extends State<DetailWisata> {
   int fotoAktif = 0;
 
+  bool _isFavorite = false;
+  bool _memuatStatusFavorit = true;
+  bool _prosesFavorit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatStatusFavorit();
+  }
+
+  void _muatStatusFavorit() {
+  final bool status = FavoriteData.cekFavorit(widget.wisata);
+
+  if (!mounted) return;
+
+  setState(() {
+    _isFavorite = status;
+    _memuatStatusFavorit = false;
+  });
+}
+
+  Future<void> _toggleFavorit() async {
+    if (_prosesFavorit || _memuatStatusFavorit) return;
+
+    setState(() {
+      _prosesFavorit = true;
+    });
+
+    try {
+      if (_isFavorite) {
+        await FavoriteData.hapus(widget.wisata);
+      } else {
+        await FavoriteData.tambah(widget.wisata);
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _isFavorite = !_isFavorite;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isFavorite
+                ? '❤️ Ditambahkan ke favorit'
+                : '♡ Dihapus dari favorit',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memperbarui favorit: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _prosesFavorit = false;
+        });
+      }
+    }
+  }
+
   Widget bangunFoto(String sumber) {
     return WisataImage(
       sumber: sumber,
@@ -31,10 +96,6 @@ class _DetailWisataState extends State<DetailWisata> {
       height: double.infinity,
       fit: BoxFit.cover,
     );
-  }
-
-  bool get isFavorite {
-    return FavoriteData.cekFavorit(widget.wisata);
   }
 
   Future<void> bukaMaps() async {
@@ -118,29 +179,18 @@ class _DetailWisataState extends State<DetailWisata> {
         ),
         actions: [
           IconButton(
-            onPressed: () {
-              final sekarangFavorit = isFavorite;
-
-              if (sekarangFavorit) {
-                FavoriteData.hapus(widget.wisata);
-              } else {
-                FavoriteData.tambah(widget.wisata);
-              }
-
-              setState(() {});
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    sekarangFavorit
-                        ? '♡ Dihapus dari favorit'
-                        : '❤️ Ditambahkan ke favorit',
+            onPressed: (_memuatStatusFavorit || _prosesFavorit)
+                ? null
+                : _toggleFavorit,
+            icon: _prosesFavorit || _memuatStatusFavorit
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    _isFavorite ? Icons.favorite : Icons.favorite_border,
                   ),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
           ),
         ],
       ),
@@ -430,6 +480,7 @@ class _DetailWisataState extends State<DetailWisata> {
 
                   TripPlanning(
                     namaWisata: widget.wisata.nama,
+                    wisataId: widget.wisata.id?.toString() ?? '',
                     onMaps: () {
                       bukaMaps();
                     },

@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../fungsi/theme_controller.dart';
 import '../fungsi/favorite_data.dart';
-import '../fungsi/review_data.dart';
 import '../fungsi/user_data.dart';
 
 import 'about_me.dart';
@@ -24,6 +23,52 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  int jumlahReview = 0;
+  bool memuatReview = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatJumlahReview();
+  }
+
+  Future<void> _muatJumlahReview() async {
+    final supabase = Supabase.instance.client;
+    final user = supabase.auth.currentUser;
+
+    if (user == null) {
+      if (!mounted) return;
+
+      setState(() {
+        jumlahReview = 0;
+        memuatReview = false;
+      });
+      return;
+    }
+
+    try {
+      final response = await supabase
+          .from('reviews')
+          .select('id')
+          .eq('user_id', user.id);
+
+      if (!mounted) return;
+
+      setState(() {
+        jumlahReview = response.length;
+        memuatReview = false;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat jumlah review: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        memuatReview = false;
+      });
+    }
+  }
+
   Future<void> _bukaAkun() async {
     final hasil = await Navigator.push(
       context,
@@ -36,6 +81,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (hasil == true) {
       setState(() {});
+      _muatJumlahReview();
     }
   }
 
@@ -49,12 +95,6 @@ class _ProfilePageState extends State<ProfilePage> {
         user?.userMetadata?['full_name'] ?? 'Pengguna NusaTrip';
 
     final emailUser = user?.email ?? '-';
-
-    final jumlahReview = user == null
-        ? 0
-        : reviewData
-            .where((review) => review.idUser.toString() == user.id)
-            .length;
 
     return AnimatedBuilder(
       animation: ThemeController.instance,
@@ -75,145 +115,163 @@ class _ProfilePageState extends State<ProfilePage> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            actions: [
+              IconButton(
+                onPressed: _muatJumlahReview,
+                tooltip: 'Refresh statistik',
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
           ),
 
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                const SizedBox(height: 20),
+          body: RefreshIndicator(
+            onRefresh: _muatJumlahReview,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  const SizedBox(height: 20),
 
-                // HEADER PROFIL
-                ProfileHeader(
-                  nama: namaUser.toString(),
-                  email: emailUser,
-                  fotoProfilUrl:
-                      user?.userMetadata?['avatar_url']?.toString(),
-                  fotoProfil: userAktif?.fotoProfil,
-                  gunakanFluttermoji:
-                      user?.userMetadata?['avatar_mode'] == 'fluttermoji',
-                ),
+                  // HEADER PROFIL
+                  ProfileHeader(
+                    nama: namaUser.toString(),
+                    email: emailUser,
+                    fotoProfilUrl:
+                        user?.userMetadata?['avatar_url']?.toString(),
+                    fotoProfil: userAktif?.fotoProfil,
+                    gunakanFluttermoji:
+                        user?.userMetadata?['avatar_mode'] == 'fluttermoji',
+                  ),
 
-                const SizedBox(height: 25),
+                  const SizedBox(height: 25),
 
-                // STATISTIK PROFIL
-                ProfileStats(
-                  jumlahFavorit: FavoriteData.favorit.length,
-                  jumlahReview: jumlahReview,
-                ),
+                  // STATISTIK PROFIL
+                  ProfileStats(
+                    jumlahFavorit: FavoriteData.favorit.length,
+                    jumlahReview: memuatReview ? 0 : jumlahReview,
+                  ),
 
-                const SizedBox(height: 25),
-
-                // MENU FAVORIT
-                ProfileMenuItem(
-                  icon: Icons.favorite,
-                  iconColor: Colors.red,
-                  title: 'Favorit',
-                  subtitle: 'Destinasi tersimpan',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const FavoritePage(),
-                      ),
-                    );
-                  },
-                ),
-
-                // MENU RENCANA PERJALANAN
-                ProfileMenuItem(
-                  icon: Icons.calendar_month,
-                  iconColor: biru,
-                  title: 'Rencana Perjalanan',
-                  subtitle: 'Lihat dan kelola perjalanan',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const TripPage(),
-                      ),
-                    );
-                  },
-                ),
-
-                // MENU AKUN
-                ProfileMenuItem(
-                  icon: Icons.person,
-                  iconColor: biru,
-                  title: 'Akun',
-                  subtitle: 'Ubah nama, email, dan foto profil',
-                  onTap: _bukaAkun,
-                ),
-
-                // MENU ABOUT
-                ProfileMenuItem(
-                  icon: Icons.info,
-                  iconColor: Colors.green,
-                  title: 'About NusaTrip',
-                  subtitle: 'Tentang aplikasi',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AboutMe(),
-                      ),
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 15),
-
-                // PENGATURAN DARK MODE
-                Card(
-                  child: SwitchListTile(
-                    secondary: Icon(
-                      isDark
-                          ? Icons.dark_mode
-                          : Icons.light_mode,
-                      color: colors.primary,
-                    ),
-
-                    title: const Text(
-                      'Dark Mode',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                  if (memuatReview)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: SizedBox(
+                        height: 16,
+                        width: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                        ),
                       ),
                     ),
 
-                    subtitle: Text(
-                      isDark
-                          ? 'Tampilan gelap aktif'
-                          : 'Tampilan terang aktif',
-                    ),
+                  const SizedBox(height: 25),
 
-                    value: isDark,
-
-                    activeThumbColor: colors.primary,
-
-                    onChanged: (value) {
-                      ThemeController.instance.setDarkMode(value);
+                  // MENU FAVORIT
+                  ProfileMenuItem(
+                    icon: Icons.favorite,
+                    iconColor: Colors.red,
+                    title: 'Favorit',
+                    subtitle: 'Destinasi tersimpan',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const FavoritePage(),
+                        ),
+                      );
                     },
                   ),
-                ),
 
-                const SizedBox(height: 15),
-
-                // LOGOUT
-                ProfileLogoutButton(
-                  onTap: () async {
-                    await Supabase.instance.client.auth.signOut();
-
-                    if (context.mounted) {
-                      Navigator.pushReplacementNamed(
+                  // MENU RENCANA PERJALANAN
+                  ProfileMenuItem(
+                    icon: Icons.calendar_month,
+                    iconColor: biru,
+                    title: 'Rencana Perjalanan',
+                    subtitle: 'Lihat dan kelola perjalanan',
+                    onTap: () {
+                      Navigator.push(
                         context,
-                        '/login',
+                        MaterialPageRoute(
+                          builder: (context) => const TripPage(),
+                        ),
                       );
-                    }
-                  },
-                ),
+                    },
+                  ),
 
-                const SizedBox(height: 20),
-              ],
+                  // MENU AKUN
+                  ProfileMenuItem(
+                    icon: Icons.person,
+                    iconColor: biru,
+                    title: 'Akun',
+                    subtitle: 'Ubah nama, email, dan foto profil',
+                    onTap: _bukaAkun,
+                  ),
+
+                  // MENU ABOUT
+                  ProfileMenuItem(
+                    icon: Icons.info,
+                    iconColor: Colors.green,
+                    title: 'About NusaTrip',
+                    subtitle: 'Tentang aplikasi',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const AboutMe(),
+                        ),
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  // DARK MODE
+                  Card(
+                    child: SwitchListTile(
+                      secondary: Icon(
+                        isDark
+                            ? Icons.dark_mode
+                            : Icons.light_mode,
+                        color: colors.primary,
+                      ),
+                      title: const Text(
+                        'Dark Mode',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        isDark
+                            ? 'Tampilan gelap aktif'
+                            : 'Tampilan terang aktif',
+                      ),
+                      value: isDark,
+                      activeThumbColor: colors.primary,
+                      onChanged: (value) {
+                        ThemeController.instance.setDarkMode(value);
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  // LOGOUT
+                  ProfileLogoutButton(
+                    onTap: () async {
+                      await Supabase.instance.client.auth.signOut();
+
+                      if (context.mounted) {
+                        Navigator.pushReplacementNamed(
+                          context,
+                          '/login',
+                        );
+                      }
+                    },
+                  ),
+
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ),
         );
