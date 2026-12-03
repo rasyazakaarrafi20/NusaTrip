@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../fungsi/theme_controller.dart';
+import '../fungsi/auth_guard.dart';
 import '../fungsi/favorite_data.dart';
 import '../fungsi/user_data.dart';
 
@@ -110,7 +111,7 @@ class _ProfilePageState extends State<ProfilePage> {
             foregroundColor:
                 theme.appBarTheme.foregroundColor ?? colors.onPrimary,
             title: const Text(
-              'Profile',
+              'Profil',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
               ),
@@ -172,7 +173,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     iconColor: Colors.red,
                     title: 'Favorit',
                     subtitle: 'Destinasi tersimpan',
-                    onTap: () {
+                    onTap: () async {
+                      if (!await AuthGuard.checkAuthAndProceed(context)) return;
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -188,7 +190,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     iconColor: biru,
                     title: 'Rencana Perjalanan',
                     subtitle: 'Lihat dan kelola perjalanan',
-                    onTap: () {
+                    onTap: () async {
+                      if (!await AuthGuard.checkAuthAndProceed(
+                        context,
+                        feature: 'melihat dan mengelola rencana perjalananmu',
+                      )) return;
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -261,9 +267,10 @@ class _ProfilePageState extends State<ProfilePage> {
                       await Supabase.instance.client.auth.signOut();
 
                       if (context.mounted) {
-                        Navigator.pushReplacementNamed(
+                        Navigator.pushNamedAndRemoveUntil(
                           context,
-                          '/login',
+                          '/home',
+                          (route) => false,
                         );
                       }
                     },

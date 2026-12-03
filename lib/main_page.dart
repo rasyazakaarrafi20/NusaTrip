@@ -4,6 +4,7 @@ import 'pages/home_page.dart';
 import 'pages/favorite_page.dart';
 import 'pages/trip_page.dart';
 import 'widgets/bottom_nav.dart';
+import 'fungsi/auth_guard.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -41,7 +42,16 @@ class _MainPageState extends State<MainPage> {
       ),
       bottomNavigationBar: BottomNav(
         currentIndex: currentIndex,
-        onTap: (index) {
+        onTap: (index) async {
+          if (index == 1 || index == 2) {
+            final lanjut = await AuthGuard.checkAuthAndProceed(
+              context,
+              feature: index == 1
+                  ? 'melihat riwayat dan rencana perjalananmu'
+                  : 'melihat dan menyimpan destinasi favorit',
+            );
+            if (!lanjut || !mounted) return;
+          }
           setState(() {
             if (index == 2) {
               favoritePage = FavoritePage(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../fungsi/favorite_data.dart';
+import '../fungsi/auth_guard.dart';
 import '../models/wisata.dart';
 import '../services/wisata_service.dart';
 import '../widgets/wisata_image.dart';
@@ -31,6 +32,10 @@ class FavoritePageState extends State<FavoritePage> {
   }
 
   Future<void> _muatFavorit() async {
+    if (!AuthGuard.isLoggedIn) {
+      if (mounted) setState(() => _sedangMemuat = false);
+      return;
+    }
     if (mounted) {
       setState(() {
         _sedangMemuat = true;
@@ -161,7 +166,30 @@ class FavoritePageState extends State<FavoritePage> {
               ]
             : null,
       ),
-      body: _sedangMemuat
+      body: !AuthGuard.isLoggedIn
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_outline, size: 64, color: colors.primary),
+                    const SizedBox(height: 16),
+                    Text('Masuk untuk melihat favorit',
+                        style: theme.textTheme.titleLarge),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => AuthGuard.checkAuthAndProceed(
+                        context,
+                        feature: 'melihat dan menyimpan destinasi favorit',
+                      ),
+                      child: const Text('Login Sekarang'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : _sedangMemuat
           ? const Center(child: CircularProgressIndicator())
           : _pesanError != null
               ? isiKosong(_pesanError!, error: true)

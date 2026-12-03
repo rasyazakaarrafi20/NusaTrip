@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../fungsi/favorite_data.dart';
+import '../fungsi/auth_guard.dart';
 import '../fungsi/wisata_data.dart' as data_lokal;
 import '../models/kategori.dart';
 import '../models/wisata.dart';
-import '../services/kategori_service.dart';
 import '../services/wisata_service.dart';
 import '../widgets/category_section.dart';
 import '../widgets/destination_card.dart';
@@ -14,7 +15,6 @@ import '../widgets/explore_banner.dart';
 import 'search_page.dart';
 import 'detail_wisata.dart';
 import 'profile_page.dart';
-import 'trip_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -35,6 +35,7 @@ class _HomePageState extends State<HomePage> {
 
   late final PageController _bannerController;
   Timer? _bannerTimer;
+  StreamSubscription<AuthState>? _authSubscription;
   int _bannerIndex = 0;
 
   List<Wisata> _destinasiTerbaik = [];
@@ -44,6 +45,9 @@ class _HomePageState extends State<HomePage> {
     super.initState();
 
     _bannerController = PageController();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+      if (mounted) setState(() {});
+    });
 
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (!mounted ||
@@ -67,6 +71,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _bannerTimer?.cancel();
+    _authSubscription?.cancel();
     _bannerController.dispose();
     super.dispose();
   }
@@ -82,14 +87,14 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _ubahFavorit(Wisata tempat) {
-    setState(() {
-      if (FavoriteData.cekFavorit(tempat)) {
-        FavoriteData.hapus(tempat);
-      } else {
-        FavoriteData.tambah(tempat);
-      }
-    });
+  Future<void> _ubahFavorit(Wisata tempat) async {
+    if (!await AuthGuard.checkAuthAndProceed(context)) return;
+    if (FavoriteData.cekFavorit(tempat)) {
+      await FavoriteData.hapus(tempat);
+    } else {
+      await FavoriteData.tambah(tempat);
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _muatData() async {
@@ -128,23 +133,7 @@ class _HomePageState extends State<HomePage> {
       fallback = true;
     }
 
-    try {
-      final hasilKategori = await KategoriService().ambilKategori();
-
-      if (hasilKategori.isNotEmpty) {
-        _daftarKategori = [
-          Kategori(id: 0, nama: 'Semua', icon: Icons.apps, slug: 'semua'),
-          ...hasilKategori,
-        ];
-      } else {
-        _daftarKategori = _kategoriFallback();
-        fallback = true;
-      }
-    } catch (e) {
-      debugPrint('Gagal mengambil kategori API: $e');
-      _daftarKategori = _kategoriFallback();
-      fallback = true;
-    }
+    _daftarKategori = _kategoriFallback();
 
     try {
       await FavoriteData.muatFavorit(_daftarWisata);
@@ -180,16 +169,11 @@ class _HomePageState extends State<HomePage> {
 
   List<Kategori> _kategoriFallback() {
     return [
-      Kategori(id: 0, nama: 'Semua', icon: Icons.apps, slug: 'semua'),
-      Kategori(id: 1, nama: 'Alam', icon: Icons.park, slug: 'alam'),
-      Kategori(
-        id: 2,
-        nama: 'Budaya',
-        icon: Icons.temple_buddhist,
-        slug: 'budaya',
-      ),
-      Kategori(id: 3, nama: 'Pantai', icon: Icons.beach_access, slug: 'pantai'),
-      Kategori(id: 4, nama: 'Gunung', icon: Icons.terrain, slug: 'gunung'),
+      Kategori(id: 0, nama: 'Semua', icon: Icons.grid_view, slug: 'semua'),
+      Kategori(id: 1, nama: 'Arsitektur', icon: Icons.account_balance, slug: 'architecture'),
+      Kategori(id: 2, nama: 'Pantai', icon: Icons.beach_access, slug: 'beach'),
+      Kategori(id: 3, nama: 'Danau', icon: Icons.water, slug: 'lake'),
+      Kategori(id: 4, nama: 'Gunung', icon: Icons.terrain, slug: 'mountain'),
     ];
   }
 
@@ -206,15 +190,24 @@ class _HomePageState extends State<HomePage> {
       bool cocokKategori = kategoriDipilih == 'Semua';
 
       if (!cocokKategori) {
-        final kategoriDicari = kategoriDipilih.toLowerCase();
-
-        cocokKategori = tempat.daftarKategori.any((kategori) {
-          return kategori.nama.toLowerCase() == kategoriDicari ||
-              kategori.slug.toLowerCase() == kategoriDicari;
-        });
+        final kategoriDipilihData = _daftarKategori.firstWhere(
+          (item) => item.nama == kategoriDipilih,
+          orElse: () => _daftarKategori.first,
+        );
+        final slug = kategoriDipilihData.slug;
+        final aliases = switch (slug) {
+          'architecture' => {'architecture', 'culture', 'arsitektur', 'budaya'},
+          'beach' => {'beach', 'pantai'},
+          'lake' => {'lake', 'danau'},
+          'mountain' => {'mountain', 'gunung'},
+          _ => {slug},
+        };
+        cocokKategori = tempat.daftarKategori.any((kategori) =>
+            aliases.contains(kategori.nama.toLowerCase()) ||
+            aliases.contains(kategori.slug.toLowerCase()));
 
         if (tempat.daftarKategori.isEmpty) {
-          cocokKategori = tempat.kategori.toLowerCase() == kategoriDicari;
+          cocokKategori = aliases.contains(tempat.kategori.toLowerCase());
         }
       }
 
@@ -235,6 +228,12 @@ class _HomePageState extends State<HomePage> {
 
     final appBarForeground =
         theme.appBarTheme.foregroundColor ?? colors.onPrimary;
+    final user = Supabase.instance.client.auth.currentUser;
+    final metadata = user?.userMetadata ?? const <String, dynamic>{};
+    final namaUser = (metadata['full_name'] ?? metadata['name'] ??
+            user?.email?.split('@').first ?? 'Pengguna')
+        .toString();
+    final fotoUser = (metadata['avatar_url'] ?? metadata['picture'])?.toString();
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -280,18 +279,51 @@ class _HomePageState extends State<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Jelajahi Indonesia 🇮🇩',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 5),
-
-              Text(
-                'Temukan destinasi wisata terbaik di seluruh nusantara.',
-                style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user == null
+                              ? 'Jelajahi Indonesia 🇮🇩'
+                              : 'Halo, $namaUser! 👋',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          user == null
+                              ? 'Temukan destinasi wisata terbaik di seluruh nusantara.'
+                              : 'Mau liburan ke mana hari ini?',
+                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  if (user == null)
+                    TextButton(
+                      onPressed: () => Navigator.pushNamed(context, '/login'),
+                      child: const Text('Masuk'),
+                    )
+                  else
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: colors.primaryContainer,
+                      backgroundImage: fotoUser != null && fotoUser.isNotEmpty
+                          ? NetworkImage(fotoUser)
+                          : null,
+                      child: fotoUser == null || fotoUser.isEmpty
+                          ? Text(namaUser.isEmpty ? 'U' : namaUser[0].toUpperCase())
+                          : null,
+                    ),
+                ],
               ),
 
               const SizedBox(height: 18),
@@ -414,16 +446,6 @@ class _HomePageState extends State<HomePage> {
                   onKategoriChanged: (kategori) {
                     setState(() {
                       kategoriDipilih = kategori;
-                    });
-                  },
-                  onTripTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const TripPage()),
-                    ).then((_) {
-                      if (mounted) {
-                        setState(() {});
-                      }
                     });
                   },
                 ),

@@ -2,12 +2,12 @@
 import 'package:flutter/material.dart';
 
 import '../fungsi/trip_data.dart';
+import '../fungsi/auth_guard.dart';
 import '../models/trip_plan.dart';
 
 class TripPlanning extends StatefulWidget {
   final String namaWisata;
   final String wisataId;
-  final VoidCallback onMaps;
   final VoidCallback onTiket;
   final VoidCallback onPenginapan;
 
@@ -15,7 +15,6 @@ class TripPlanning extends StatefulWidget {
     super.key,
     required this.namaWisata,
     required this.wisataId,
-    required this.onMaps,
     required this.onTiket,
     required this.onPenginapan,
   });
@@ -79,6 +78,7 @@ class _TripPlanningState extends State<TripPlanning> {
 
   Future<void> simpanRencana() async {
     if (_sedangMenyimpan) return;
+    if (!await AuthGuard.checkAuthAndProceed(context)) return;
 
     if (widget.wisataId.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -351,15 +351,6 @@ class _TripPlanningState extends State<TripPlanning> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(
-                child: _serviceButton(
-                  icon: Icons.map_outlined,
-                  label: 'Maps',
-                  onPressed: widget.onMaps,
-                  colors: colors,
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: _serviceButton(
                   icon: Icons.flight,

@@ -42,7 +42,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
     Future.delayed(const Duration(milliseconds: 4200), () {
       if (mounted) {
-        Navigator.pushReplacementNamed(context, '/login'); 
+        Navigator.pushReplacementNamed(context, '/home');
       }
     });
   }

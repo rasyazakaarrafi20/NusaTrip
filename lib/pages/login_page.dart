@@ -40,8 +40,8 @@ class _LoginPageState extends State<LoginPage> {
       if (response.user != null) {
         // Jika berhasil
         if (mounted) {
-          Navigator.pop(context); // Tutup dialog
-          Navigator.pushReplacementNamed(context, '/home');
+          Navigator.pop(context); // Tutup dialog login.
+          Navigator.pop(context);
         }
       }
     } on AuthException catch (e) {
