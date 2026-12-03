@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../fungsi/favorite_data.dart';
+import '../fungsi/auth_guard.dart';
 import '../fungsi/wisata_data.dart' as data_lokal;
 import '../fungsi/kategori_data.dart' as kategori_lokal;
 import '../models/wisata.dart';
@@ -189,14 +190,14 @@ class _ExplorePageState extends State<ExplorePage> {
     }).toList();
   }
 
-  void _ubahFavorite(Wisata tempat) {
-    setState(() {
-      if (FavoriteData.cekFavorit(tempat)) {
-        FavoriteData.hapus(tempat);
-      } else {
-        FavoriteData.tambah(tempat);
-      }
-    });
+  Future<void> _ubahFavorite(Wisata tempat) async {
+    if (!await AuthGuard.checkAuthAndProceed(context)) return;
+    if (FavoriteData.cekFavorit(tempat)) {
+      await FavoriteData.hapus(tempat);
+    } else {
+      await FavoriteData.tambah(tempat);
+    }
+    if (mounted) setState(() {});
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../fungsi/trip_data.dart';
+import '../fungsi/auth_guard.dart';
 import '../models/trip_plan.dart';
 import 'profile_page.dart';
 
@@ -242,7 +243,35 @@ class _TripPageState extends State<TripPage> {
 
     Widget konten;
 
-    if (_memuat) {
+    if (!AuthGuard.isLoggedIn) {
+      konten = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_outline, size: 64, color: colors.primary),
+              const SizedBox(height: 16),
+              Text(
+                'Masuk untuk melihat riwayat',
+                style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text('Riwayat dan rencana perjalanan tersimpan di akunmu.'),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => AuthGuard.checkAuthAndProceed(
+                  context,
+                  feature: 'melihat riwayat dan rencana perjalananmu',
+                ),
+                child: const Text('Login untuk Melihat Riwayat'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (_memuat) {
       konten = const Center(
         child: CircularProgressIndicator(),
       );

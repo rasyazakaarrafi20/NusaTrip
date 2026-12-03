@@ -4,82 +4,65 @@ import '../models/kategori.dart';
 class CategorySection extends StatelessWidget {
   final String kategoriDipilih;
   final List<Kategori> daftarKategori;
-  final Function(String) onKategoriChanged;
-  final VoidCallback? onTripTap;
+  final ValueChanged<String> onKategoriChanged;
 
   const CategorySection({
     super.key,
     required this.kategoriDipilih,
     required this.daftarKategori,
     required this.onKategoriChanged,
-    this.onTripTap,
   });
 
-  static const List<Color> warnaKategori = [
-    Color(0xFF2563EB),
-    Color(0xFF16A34A),
-    Color(0xFFF59E0B),
-    Color(0xFF06B6D4),
-    Color(0xFF8B5CF6),
-    Color(0xFFEC4899),
-  ];
+  IconData _ikon(String slug) => switch (slug) {
+    'semua' => Icons.grid_view,
+    'architecture' => Icons.account_balance,
+    'beach' => Icons.beach_access,
+    'lake' => Icons.water,
+    'mountain' => Icons.terrain,
+    _ => Icons.grid_view,
+  };
 
   @override
   Widget build(BuildContext context) {
+    const biru = Color(0xFF2563EB);
     return SizedBox(
-      height: 70,
+      height: 90,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: daftarKategori.length + 1,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemCount: daftarKategori.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          final isTrip = index == daftarKategori.length;
-          final item = isTrip ? null : daftarKategori[index];
-
-          final warna = isTrip
-              ? const Color(0xFFEA580C)
-              : warnaKategori[index % warnaKategori.length];
-
-          final aktif = !isTrip && kategoriDipilih == item!.nama;
-
+          final item = daftarKategori[index];
+          final aktif = kategoriDipilih == item.nama;
           return GestureDetector(
-            onTap: isTrip
-                ? onTripTap
-                : () => onKategoriChanged(item!.nama),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: isTrip ? 96 : 68,
-              decoration: BoxDecoration(
-                color: warna.withValues(
-                  alpha: aktif ? 0.18 : 0.10,
-                ),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: aktif ? warna : warna.withValues(alpha: 0.20),
-                  width: aktif ? 1.5 : 1,
-                ),
-              ),
+            onTap: () => onKategoriChanged(item.nama),
+            child: SizedBox(
+              width: 64,
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    isTrip ? Icons.luggage_outlined : item!.icon,
-                    size: 23,
-                    color: warna,
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: aktif ? biru : const Color(0xFFEFF4FF),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      _ikon(item.slug),
+                      color: aktif ? Colors.white : const Color(0xFF475569),
+                      size: 25,
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      isTrip ? 'Rencana Trip' : item!.nama,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: warna,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  const SizedBox(height: 5),
+                  Text(
+                    item.nama,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: aktif ? biru : const Color(0xFF475569),
+                      fontSize: 11,
+                      fontWeight: aktif ? FontWeight.bold : FontWeight.w500,
                     ),
                   ),
                 ],

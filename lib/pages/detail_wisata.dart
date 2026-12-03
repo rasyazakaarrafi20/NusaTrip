@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../fungsi/favorite_data.dart';
+import '../fungsi/auth_guard.dart';
 import '../fungsi/foto_wisata_data.dart';
 import '../fungsi/wisata_data.dart';
 import '../models/wisata.dart';
@@ -45,6 +46,7 @@ class _DetailWisataState extends State<DetailWisata> {
 
   Future<void> _toggleFavorit() async {
     if (_prosesFavorit || _memuatStatusFavorit) return;
+    if (!await AuthGuard.checkAuthAndProceed(context)) return;
 
     setState(() {
       _prosesFavorit = true;
@@ -99,13 +101,7 @@ class _DetailWisataState extends State<DetailWisata> {
   }
 
   Future<void> bukaMaps() async {
-    final koordinatAda =
-        widget.wisata.latitude.trim().isNotEmpty &&
-        widget.wisata.longitude.trim().isNotEmpty;
-
-    final query = koordinatAda
-        ? '${widget.wisata.latitude},${widget.wisata.longitude}'
-        : '${widget.wisata.nama}, ${widget.wisata.lokasi}';
+    final query = '${widget.wisata.nama}, ${widget.wisata.lokasi}';
 
     final url = Uri.parse(
       'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}',
@@ -160,7 +156,6 @@ class _DetailWisataState extends State<DetailWisata> {
   @override
   Widget build(BuildContext context) {
     final daftarFoto = ambilFoto();
-
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -200,7 +195,7 @@ class _DetailWisataState extends State<DetailWisata> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 300,
+              height: 250,
               width: double.infinity,
               child: Stack(
                 children: [
@@ -269,42 +264,26 @@ class _DetailWisataState extends State<DetailWisata> {
                           ),
                         ),
                       ),
-                      const Icon(Icons.star, size: 20, color: Colors.amber),
-                      const SizedBox(width: 5),
-                      Text(
-                        widget.wisata.rating,
-                        style: TextStyle(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
+                      if (double.tryParse(widget.wisata.rating) != null) ...[
+                        const Icon(Icons.star, size: 20, color: Colors.amber),
+                        const SizedBox(width: 5),
+                        Text(widget.wisata.rating),
+                      ] else ...[
+                        Text('Baru', style: TextStyle(color: colors.onSurfaceVariant)),
+                      ],
                     ],
                   ),
 
                   const SizedBox(height: 20),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      onPressed: bukaMaps,
-                      icon: const Icon(Icons.map),
-                      label: const Text(
-                        'Lihat Lokasi di Google Maps',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.primary,
-                        foregroundColor: colors.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      Chip(label: Text(widget.wisata.daftarKategori.isNotEmpty
+                          ? widget.wisata.daftarKategori.map((item) => item.nama).join(', ')
+                          : widget.wisata.kategori)),
+                    ],
                   ),
-
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 12),
 
                   Text(
                     'Tentang Destinasi',
@@ -324,7 +303,7 @@ class _DetailWisataState extends State<DetailWisata> {
                       borderRadius: BorderRadius.circular(15),
                     ),
                     child: Text(
-                      widget.wisata.deskripsi,
+                      widget.wisata.deskripsiIndonesia,
                       style: TextStyle(
                         fontSize: 15,
                         color: colors.onSurfaceVariant,
@@ -345,49 +324,10 @@ class _DetailWisataState extends State<DetailWisata> {
 
                   const SizedBox(height: 12),
 
-                  if (widget.wisata.latitude.trim().isNotEmpty &&
-                      widget.wisata.longitude.trim().isNotEmpty &&
-                      double.tryParse(widget.wisata.latitude) != null &&
-                      double.tryParse(widget.wisata.longitude) != null)
-                    WisataMap(
-                      namaWisata: widget.wisata.nama,
-                      latitude:
-                          double.tryParse(widget.wisata.latitude.toString()) ??
-                          -8.409518,
-                      longitude:
-                          double.tryParse(widget.wisata.longitude.toString()) ??
-                          115.188919,
-                    )
-                  else
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.location_on,
-                            size: 35,
-                            color: colors.primary,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Koordinat peta belum tersedia.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: colors.onSurface),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Gunakan tombol Google Maps untuk mencari lokasi.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: colors.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
+                  WisataMap(
+                    namaWisata: widget.wisata.nama,
+                    lokasiSingkat: widget.wisata.lokasi,
+                  ),
 
                   const SizedBox(height: 25),
 
@@ -415,7 +355,9 @@ class _DetailWisataState extends State<DetailWisata> {
                         child: infoCard(
                           Icons.star,
                           'Rating',
-                          '${widget.wisata.rating} / 5',
+                          double.tryParse(widget.wisata.rating) != null
+                              ? '${widget.wisata.rating} / 5'
+                              : 'Belum ada ulasan',
                         ),
                       ),
                     ],
@@ -481,9 +423,6 @@ class _DetailWisataState extends State<DetailWisata> {
                   TripPlanning(
                     namaWisata: widget.wisata.nama,
                     wisataId: widget.wisata.id?.toString() ?? '',
-                    onMaps: () {
-                      bukaMaps();
-                    },
                     onTiket: () {
                       bukaTiket();
                     },

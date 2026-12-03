@@ -4,6 +4,7 @@ import '../models/wisata.dart';
 import '../services/wisata_service.dart';
 import '../widgets/destination_card.dart';
 import '../fungsi/favorite_data.dart';
+import '../fungsi/auth_guard.dart';
 import 'detail_wisata.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,14 +207,14 @@ class _SearchPageState extends State<SearchPage> {
               ),
             );
           },
-          onFavorite: () {
-            setState(() {
-              if (FavoriteData.cekFavorit(tempat)) {
-                FavoriteData.hapus(tempat);
-              } else {
-                FavoriteData.tambah(tempat);
-              }
-            });
+          onFavorite: () async {
+            if (!await AuthGuard.checkAuthAndProceed(context)) return;
+            if (FavoriteData.cekFavorit(tempat)) {
+              await FavoriteData.hapus(tempat);
+            } else {
+              await FavoriteData.tambah(tempat);
+            }
+            if (mounted) setState(() {});
           },
         );
       },
