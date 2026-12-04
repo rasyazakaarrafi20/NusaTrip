@@ -25,10 +25,41 @@ class _TripPageState extends State<TripPage> {
   @override
   void initState() {
     super.initState();
+    AuthGuard.session.addListener(_onAuthChanged);
     _muatRencana();
   }
 
+  void _onAuthChanged() {
+    if (!mounted) return;
+
+    if (!AuthGuard.isLoggedIn) {
+      TripData.rencana.clear();
+      setState(() {
+        _memuat = false;
+        _error = null;
+      });
+      return;
+    }
+
+    _muatRencana();
+  }
+
+  @override
+  void dispose() {
+    AuthGuard.session.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
   Future<void> _muatRencana() async {
+    if (!AuthGuard.isLoggedIn) {
+      if (!mounted) return;
+      setState(() {
+        _memuat = false;
+        _error = null;
+      });
+      return;
+    }
+
     setState(() {
       _memuat = true;
       _error = null;
@@ -50,6 +81,15 @@ class _TripPageState extends State<TripPage> {
         _error = 'Gagal memuat perjalanan. Periksa koneksi internet.';
       });
     }
+  }
+
+  Future<void> _masukDanMuatRiwayat() async {
+    final lanjut = await AuthGuard.checkAuthAndProceed(
+      context,
+      feature: 'melihat riwayat dan rencana perjalananmu',
+    );
+    if (!mounted || !lanjut) return;
+    await _muatRencana();
   }
 
   String formatTanggal(DateTime tanggal) {
@@ -261,10 +301,7 @@ class _TripPageState extends State<TripPage> {
               const Text('Riwayat dan rencana perjalanan tersimpan di akunmu.'),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () => AuthGuard.checkAuthAndProceed(
-                  context,
-                  feature: 'melihat riwayat dan rencana perjalananmu',
-                ),
+                onPressed: _masukDanMuatRiwayat,
                 child: const Text('Login untuk Melihat Riwayat'),
               ),
             ],

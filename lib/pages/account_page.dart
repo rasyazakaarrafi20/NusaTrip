@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:fluttermoji/fluttermoji.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../fungsi/auth_guard.dart';
 import '../fungsi/user_data.dart';
 
 class AccountPage extends StatefulWidget {
@@ -33,15 +34,31 @@ class _AccountPageState extends State<AccountPage> {
   void initState() {
     super.initState();
 
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = AuthGuard.currentUser;
+    final metadata = user?.userMetadata ?? const <String, dynamic>{};
+    final identityData = <String, dynamic>{};
+    for (final identity in user?.identities ?? const []) {
+      if (identity.provider == 'google' && identity.identityData != null) {
+        identityData.addAll(identity.identityData!);
+        break;
+      }
+    }
 
-    _namaController.text =
-        user?.userMetadata?['full_name']?.toString() ?? '';
+    _namaController.text = (metadata['full_name'] ??
+            metadata['name'] ??
+            identityData['full_name'] ??
+            identityData['name'] ??
+            user?.email?.split('@').first ??
+            '')
+        .toString();
 
     _emailController.text = user?.email ?? '';
 
-    _fotoUrlLama =
-        user?.userMetadata?['avatar_url']?.toString();
+    _fotoUrlLama = (metadata['avatar_url'] ??
+            metadata['picture'] ??
+            identityData['avatar_url'] ??
+            identityData['picture'])
+        ?.toString();
 
     _gunakanFluttermoji =
         user?.userMetadata?['avatar_mode'] == 'fluttermoji';
@@ -132,7 +149,7 @@ class _AccountPageState extends State<AccountPage> {
 
   Future<void> _simpanPerubahan() async {
     final supabase = Supabase.instance.client;
-    final user = supabase.auth.currentUser;
+    final user = AuthGuard.currentUser;
 
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(

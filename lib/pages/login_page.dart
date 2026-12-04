@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'; // Import Supabase
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../fungsi/auth_guard.dart';
+import '../fungsi/google_auth.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -9,10 +11,44 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  bool _loginPending = false;
   bool showPassword = false;
   bool _isLoading = false; // Tambahan untuk indikator loading
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    AuthGuard.session.addListener(_onAuthChanged);
+  }
+
+  void _onAuthChanged() {
+    if (!_loginPending || !AuthGuard.isLoggedIn || !mounted) return;
+
+    _loginPending = false;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    navigator.pop();
+    navigator.pop();
+  }
+
+  Future<void> loginDenganGoogle() async {
+    _loginPending = true;
+    setState(() => _isLoading = true);
+    try {
+      await signInWithGoogle();
+      AuthGuard.refreshSession();
+    } catch (e) {
+      _loginPending = false;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Login Google gagal: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   // Fungsi Login yang sudah diubah ke Supabase
   Future<void> login() async {
@@ -29,22 +65,17 @@ class _LoginPageState extends State<LoginPage> {
     setState(() {
       _isLoading = true; // Tampilkan loading
     });
+    _loginPending = true;
 
     try {
       // Memanggil API Supabase untuk login
-      final response = await Supabase.instance.client.auth.signInWithPassword(
+      await Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: password,
       );
-
-      if (response.user != null) {
-        // Jika berhasil
-        if (mounted) {
-          Navigator.pop(context); // Tutup dialog login.
-          Navigator.pop(context);
-        }
-      }
+      AuthGuard.refreshSession();
     } on AuthException catch (e) {
+      _loginPending = false;
       // Jika gagal (misal password salah)
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -52,6 +83,7 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     } catch (e) {
+      _loginPending = false;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Terjadi kesalahan: $e')),
@@ -149,6 +181,23 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      onPressed: _isLoading ? null : loginDenganGoogle,
+                      icon: const Text(
+                        'G',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF4285F4),
+                        ),
+                      ),
+                      label: const Text('Lanjutkan dengan Google'),
+                    ),
+                  ),
                 ],
               ),
               actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -191,6 +240,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   void dispose() {
+    AuthGuard.session.removeListener(_onAuthChanged);
     emailController.dispose();
     passwordController.dispose();
     super.dispose();

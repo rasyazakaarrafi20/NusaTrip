@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../fungsi/favorite_data.dart';
 import '../fungsi/auth_guard.dart';
@@ -35,7 +34,6 @@ class _HomePageState extends State<HomePage> {
 
   late final PageController _bannerController;
   Timer? _bannerTimer;
-  StreamSubscription<AuthState>? _authSubscription;
   int _bannerIndex = 0;
 
   List<Wisata> _destinasiTerbaik = [];
@@ -45,9 +43,7 @@ class _HomePageState extends State<HomePage> {
     super.initState();
 
     _bannerController = PageController();
-    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
-      if (mounted) setState(() {});
-    });
+    AuthGuard.session.addListener(_onAuthChanged);
 
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (!mounted ||
@@ -71,9 +67,27 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _bannerTimer?.cancel();
-    _authSubscription?.cancel();
+    AuthGuard.session.removeListener(_onAuthChanged);
     _bannerController.dispose();
     super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+    setState(() {});
+
+    if (!AuthGuard.isLoggedIn) {
+      FavoriteData.favorit.clear();
+      return;
+    }
+
+    if (_daftarWisata.isNotEmpty) {
+      FavoriteData.muatFavorit(_daftarWisata).then((_) {
+        if (mounted) setState(() {});
+      }).catchError((Object error) {
+        debugPrint('Gagal sinkronisasi favorit Home: $error');
+      });
+    }
   }
 
   void _bukaDetail(Wisata tempat) {
@@ -85,6 +99,19 @@ class _HomePageState extends State<HomePage> {
         setState(() {});
       }
     });
+  }
+
+  Future<void> _bukaProfil() async {
+    final lanjut = await AuthGuard.checkAuthAndProceed(
+      context,
+      feature: 'melihat profil dan akunmu',
+    );
+    if (!lanjut || !mounted) return;
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ProfilePage()),
+    );
   }
 
   Future<void> _ubahFavorit(Wisata tempat) async {
@@ -228,12 +255,24 @@ class _HomePageState extends State<HomePage> {
 
     final appBarForeground =
         theme.appBarTheme.foregroundColor ?? colors.onPrimary;
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = AuthGuard.currentUser;
     final metadata = user?.userMetadata ?? const <String, dynamic>{};
+    final identityData = <String, dynamic>{};
+    for (final identity in user?.identities ?? const []) {
+      if (identity.provider == 'google' && identity.identityData != null) {
+        identityData.addAll(identity.identityData!);
+        break;
+      }
+    }
     final namaUser = (metadata['full_name'] ?? metadata['name'] ??
+            identityData['full_name'] ?? identityData['name'] ??
             user?.email?.split('@').first ?? 'Pengguna')
         .toString();
-    final fotoUser = (metadata['avatar_url'] ?? metadata['picture'])?.toString();
+    final fotoUser = (metadata['avatar_url'] ??
+            metadata['picture'] ??
+            identityData['avatar_url'] ??
+            identityData['picture'])
+        ?.toString();
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -251,12 +290,7 @@ class _HomePageState extends State<HomePage> {
         ),
         actions: [
           TextButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ProfilePage()),
-              );
-            },
+            onPressed: _bukaProfil,
             style: TextButton.styleFrom(foregroundColor: appBarForeground),
             icon: Icon(Icons.person_outline, color: appBarForeground),
             label: Text(
