@@ -30,12 +30,41 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    _muatJumlahReview();
+    AuthGuard.session.addListener(_onAuthChanged);
+
+    if (AuthGuard.isLoggedIn) {
+      _muatJumlahReview();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final lanjut = await AuthGuard.checkAuthAndProceed(
+          context,
+          feature: 'melihat profil dan akunmu',
+        );
+        if (!mounted) return;
+        if (!lanjut) Navigator.maybePop(context);
+      });
+    }
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+
+    final user = AuthGuard.currentUser;
+    setState(() {
+      if (user == null) {
+        jumlahReview = 0;
+        memuatReview = false;
+      } else {
+        memuatReview = true;
+      }
+    });
+
+    if (user != null) _muatJumlahReview();
   }
 
   Future<void> _muatJumlahReview() async {
     final supabase = Supabase.instance.client;
-    final user = supabase.auth.currentUser;
+    final user = AuthGuard.currentUser;
 
     if (user == null) {
       if (!mounted) return;
@@ -54,6 +83,7 @@ class _ProfilePageState extends State<ProfilePage> {
           .eq('user_id', user.id);
 
       if (!mounted) return;
+      if (AuthGuard.currentUser?.id != user.id) return;
 
       setState(() {
         jumlahReview = response.length;
@@ -87,15 +117,36 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   @override
+  void dispose() {
+    AuthGuard.session.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const biru = Color(0xFF2563EB);
 
-    final user = Supabase.instance.client.auth.currentUser;
-
-    final namaUser =
-        user?.userMetadata?['full_name'] ?? 'Pengguna NusaTrip';
+    final user = AuthGuard.currentUser;
+    final metadata = user?.userMetadata ?? const <String, dynamic>{};
+    final identityData = <String, dynamic>{};
+    for (final identity in user?.identities ?? const []) {
+      if (identity.provider == 'google' && identity.identityData != null) {
+        identityData.addAll(identity.identityData!);
+        break;
+      }
+    }
+    final namaUser = metadata['full_name'] ??
+        metadata['name'] ??
+        identityData['full_name'] ??
+        identityData['name'] ??
+        user?.email?.split('@').first ??
+        'Pengguna NusaTrip';
 
     final emailUser = user?.email ?? '-';
+    final fotoUser = metadata['avatar_url'] ??
+        metadata['picture'] ??
+        identityData['avatar_url'] ??
+        identityData['picture'];
 
     return AnimatedBuilder(
       animation: ThemeController.instance,
@@ -138,8 +189,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ProfileHeader(
                     nama: namaUser.toString(),
                     email: emailUser,
-                    fotoProfilUrl:
-                        user?.userMetadata?['avatar_url']?.toString(),
+                    fotoProfilUrl: fotoUser?.toString(),
                     fotoProfil: userAktif?.fotoProfil,
                     gunakanFluttermoji:
                         user?.userMetadata?['avatar_mode'] == 'fluttermoji',

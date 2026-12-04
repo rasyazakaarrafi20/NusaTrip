@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // Import Supabase
 
+import '../fungsi/auth_guard.dart';
+import '../fungsi/google_auth.dart';
+
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -10,12 +13,46 @@ class RegisterPage extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<RegisterPage> {
+  bool _googleLoginPending = false;
   final namaController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   bool showPassword = false;
   bool _isLoading = false; // Tambahan indikator loading
+
+  @override
+  void initState() {
+    super.initState();
+    AuthGuard.session.addListener(_onAuthChanged);
+  }
+
+  void _onAuthChanged() {
+    if (!_googleLoginPending || !AuthGuard.isLoggedIn || !mounted) return;
+
+    _googleLoginPending = false;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    navigator.pop();
+    navigator.pop();
+  }
+
+  Future<void> daftarDenganGoogle() async {
+    _googleLoginPending = true;
+    setState(() => _isLoading = true);
+    try {
+      await signInWithGoogle();
+      AuthGuard.refreshSession();
+    } catch (e) {
+      _googleLoginPending = false;
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Pendaftaran Google gagal: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   Future<void> daftar() async {
     final nama = namaController.text.trim();
@@ -39,7 +76,7 @@ class _RegisterPageState extends State<RegisterPage> {
         email: email,
         password: password,
         // Menyimpan nama ke metadata user di Supabase
-        data: {'full_name': nama}, 
+        data: {'full_name': nama},
       );
 
       if (response.user != null) {
@@ -73,6 +110,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   void dispose() {
+    AuthGuard.session.removeListener(_onAuthChanged);
     namaController.dispose();
     emailController.dispose();
     passwordController.dispose();
@@ -263,6 +301,23 @@ class _RegisterPageState extends State<RegisterPage> {
                                         fontWeight: FontWeight.bold,
                                         fontSize: 15),
                                   ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: OutlinedButton.icon(
+                            onPressed: _isLoading ? null : daftarDenganGoogle,
+                            icon: const Text(
+                              'G',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF4285F4),
+                              ),
+                            ),
+                            label: const Text('Daftar dengan Google'),
                           ),
                         ),
                       ],

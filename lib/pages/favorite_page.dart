@@ -28,7 +28,30 @@ class FavoritePageState extends State<FavoritePage> {
   @override
   void initState() {
     super.initState();
+    AuthGuard.session.addListener(_onAuthChanged);
     _muatFavorit();
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+
+    if (!AuthGuard.isLoggedIn) {
+      FavoriteData.favorit.clear();
+      setState(() {
+        _daftarFavorit = [];
+        _sedangMemuat = false;
+        _pesanError = null;
+      });
+      return;
+    }
+
+    _muatFavorit();
+  }
+
+  @override
+  void dispose() {
+    AuthGuard.session.removeListener(_onAuthChanged);
+    super.dispose();
   }
 
   Future<void> _muatFavorit() async {
@@ -61,6 +84,15 @@ class FavoritePageState extends State<FavoritePage> {
       });
       debugPrint('Gagal memuat halaman favorit: $e');
     }
+  }
+
+  Future<void> _masukDanMuatFavorit() async {
+    final lanjut = await AuthGuard.checkAuthAndProceed(
+      context,
+      feature: 'melihat dan menyimpan destinasi favorit',
+    );
+    if (!mounted || !lanjut) return;
+    await _muatFavorit();
   }
 
   Future<void> hapusFavorit(Wisata tempat) async {
@@ -179,10 +211,7 @@ class FavoritePageState extends State<FavoritePage> {
                         style: theme.textTheme.titleLarge),
                     const SizedBox(height: 16),
                     FilledButton(
-                      onPressed: () => AuthGuard.checkAuthAndProceed(
-                        context,
-                        feature: 'melihat dan menyimpan destinasi favorit',
-                      ),
+                      onPressed: _masukDanMuatFavorit,
                       child: const Text('Login Sekarang'),
                     ),
                   ],

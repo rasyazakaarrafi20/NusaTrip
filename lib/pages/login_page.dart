@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'; // Import Supabase
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../fungsi/auth_guard.dart';
+import '../fungsi/google_auth.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -9,10 +12,44 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  bool _loginPending = false;
+  bool _loginDialogOpen = false;
   bool showPassword = false;
   bool _isLoading = false; // Tambahan untuk indikator loading
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    AuthGuard.session.addListener(_onAuthChanged);
+  }
+
+  void _onAuthChanged() {
+    if (!_loginPending || !AuthGuard.isLoggedIn || !mounted) return;
+
+    _loginPending = false;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (_loginDialogOpen) navigator.pop();
+    if (navigator.canPop()) navigator.pop();
+  }
+
+  Future<void> loginDenganGoogle() async {
+    _loginPending = true;
+    setState(() => _isLoading = true);
+    try {
+      await signInWithGoogle();
+      AuthGuard.refreshSession();
+    } catch (e) {
+      _loginPending = false;
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Login Google gagal: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   // Fungsi Login yang sudah diubah ke Supabase
   Future<void> login() async {
@@ -29,33 +66,27 @@ class _LoginPageState extends State<LoginPage> {
     setState(() {
       _isLoading = true; // Tampilkan loading
     });
+    _loginPending = true;
 
     try {
       // Memanggil API Supabase untuk login
-      final response = await Supabase.instance.client.auth.signInWithPassword(
+      await Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: password,
       );
-
-      if (response.user != null) {
-        // Jika berhasil
-        if (mounted) {
-          Navigator.pop(context); // Tutup dialog login.
-          Navigator.pop(context);
-        }
-      }
+      AuthGuard.refreshSession();
     } on AuthException catch (e) {
+      _loginPending = false;
       // Jika gagal (misal password salah)
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Login Gagal: ${e.message}')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Login Gagal: ${e.message}')));
       }
     } catch (e) {
+      _loginPending = false;
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Terjadi kesalahan: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Terjadi kesalahan: $e')));
       }
     } finally {
       if (mounted) {
@@ -68,6 +99,7 @@ class _LoginPageState extends State<LoginPage> {
 
   // POPUP LOGIN
   void tampilkanLogin() {
+    _loginDialogOpen = true;
     showDialog(
       context: context,
       barrierDismissible: !_isLoading, // Tidak bisa ditutup saat loading
@@ -97,7 +129,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  
+
                   // Textfield Email
                   TextField(
                     controller: emailController,
@@ -118,7 +150,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 15),
-                  
+
                   // Textfield Password
                   TextField(
                     controller: passwordController,
@@ -157,7 +189,9 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : login, // Disable tombol saat loading
+                    onPressed: _isLoading
+                        ? null
+                        : login, // Disable tombol saat loading
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF3A5EE0),
                       foregroundColor: Colors.white,
@@ -186,11 +220,12 @@ class _LoginPageState extends State<LoginPage> {
           },
         );
       },
-    );
+    ).whenComplete(() => _loginDialogOpen = false);
   }
 
   @override
   void dispose() {
+    AuthGuard.session.removeListener(_onAuthChanged);
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
@@ -283,6 +318,33 @@ class _LoginPageState extends State<LoginPage> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 55,
+                      child: OutlinedButton.icon(
+                        onPressed: _isLoading ? null : loginDenganGoogle,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(
+                            color: Colors.white,
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                        ),
+                        icon: const Text(
+                          'G',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF4285F4),
+                          ),
+                        ),
+                        label: const Text('Masuk dengan Google'),
                       ),
                     ),
                     const SizedBox(height: 15),

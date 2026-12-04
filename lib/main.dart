@@ -5,6 +5,7 @@ import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 
+import 'fungsi/auth_guard.dart';
 import 'fungsi/theme_controller.dart';
 
 import 'pages/login_page.dart';
@@ -22,6 +23,7 @@ void main() async {
     url: 'https://sujcirezycmbyucenhpo.supabase.co',
     anonKey: 'sb_publishable_d5VAD7vu-pOl2CeSr3-83Q_FFa6T6L6',
   );
+  AuthGuard.initialize();
 
   final dio = Dio();
   dio.interceptors.add(
