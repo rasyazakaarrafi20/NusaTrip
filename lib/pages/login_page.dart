@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../fungsi/auth_guard.dart';
 import '../fungsi/google_auth.dart';
 
@@ -12,6 +13,7 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   bool _loginPending = false;
+  bool _loginDialogOpen = false;
   bool showPassword = false;
   bool _isLoading = false; // Tambahan untuk indikator loading
   final emailController = TextEditingController();
@@ -28,8 +30,8 @@ class _LoginPageState extends State<LoginPage> {
 
     _loginPending = false;
     final navigator = Navigator.of(context, rootNavigator: true);
-    navigator.pop();
-    navigator.pop();
+    if (_loginDialogOpen) navigator.pop();
+    if (navigator.canPop()) navigator.pop();
   }
 
   Future<void> loginDenganGoogle() async {
@@ -41,9 +43,8 @@ class _LoginPageState extends State<LoginPage> {
     } catch (e) {
       _loginPending = false;
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Login Google gagal: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Login Google gagal: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -78,16 +79,14 @@ class _LoginPageState extends State<LoginPage> {
       _loginPending = false;
       // Jika gagal (misal password salah)
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Login Gagal: ${e.message}')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Login Gagal: ${e.message}')));
       }
     } catch (e) {
       _loginPending = false;
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Terjadi kesalahan: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Terjadi kesalahan: $e')));
       }
     } finally {
       if (mounted) {
@@ -100,6 +99,7 @@ class _LoginPageState extends State<LoginPage> {
 
   // POPUP LOGIN
   void tampilkanLogin() {
+    _loginDialogOpen = true;
     showDialog(
       context: context,
       barrierDismissible: !_isLoading, // Tidak bisa ditutup saat loading
@@ -129,7 +129,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  
+
                   // Textfield Email
                   TextField(
                     controller: emailController,
@@ -150,7 +150,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 15),
-                  
+
                   // Textfield Password
                   TextField(
                     controller: passwordController,
@@ -181,23 +181,6 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: _isLoading ? null : loginDenganGoogle,
-                      icon: const Text(
-                        'G',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF4285F4),
-                        ),
-                      ),
-                      label: const Text('Lanjutkan dengan Google'),
-                    ),
-                  ),
                 ],
               ),
               actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -206,7 +189,9 @@ class _LoginPageState extends State<LoginPage> {
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : login, // Disable tombol saat loading
+                    onPressed: _isLoading
+                        ? null
+                        : login, // Disable tombol saat loading
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF3A5EE0),
                       foregroundColor: Colors.white,
@@ -235,7 +220,7 @@ class _LoginPageState extends State<LoginPage> {
           },
         );
       },
-    );
+    ).whenComplete(() => _loginDialogOpen = false);
   }
 
   @override
@@ -333,6 +318,33 @@ class _LoginPageState extends State<LoginPage> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 55,
+                      child: OutlinedButton.icon(
+                        onPressed: _isLoading ? null : loginDenganGoogle,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(
+                            color: Colors.white,
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                        ),
+                        icon: const Text(
+                          'G',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF4285F4),
+                          ),
+                        ),
+                        label: const Text('Masuk dengan Google'),
                       ),
                     ),
                     const SizedBox(height: 15),
