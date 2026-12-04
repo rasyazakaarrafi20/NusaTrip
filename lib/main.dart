@@ -12,6 +12,9 @@ import 'pages/register_page.dart';
 import 'main_page.dart';
 import 'pages/splash_screen.dart';
 
+// Global Key untuk navigasi otomatis saat login
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -51,8 +54,33 @@ void main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+// UBAH MENJADI STATEFUL WIDGET
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    
+    // --- MENDENGARKAN SINYAL LOGIN DARI SUPABASE ---
+    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+      final AuthChangeEvent event = data.event;
+      final Session? session = data.session;
+
+      if (event == AuthChangeEvent.signedIn && session != null) {
+        // Jika login sukses, langsung lempar ke Home
+        navigatorKey.currentState?.pushNamedAndRemoveUntil('/home', (route) => false);
+      } else if (event == AuthChangeEvent.signedOut) {
+        // Jika logout, kembalikan ke Login
+        navigatorKey.currentState?.pushNamedAndRemoveUntil('/login', (route) => false);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +176,7 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'NusaTrip',
+          navigatorKey: navigatorKey, // Tambahkan ini!
           theme: lightTheme,
           darkTheme: darkTheme,
           themeMode: ThemeController.instance.themeMode,
