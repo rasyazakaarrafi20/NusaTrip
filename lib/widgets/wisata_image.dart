@@ -138,6 +138,10 @@ class _WisataImageState extends State<WisataImage> {
   @override
   Widget build(BuildContext context) {
     if (widget.sumber.trim().isEmpty) {
+      if (widget.fallbackAsset?.isNotEmpty == true) {
+        return _placeholder();
+      }
+
       if (!_sudahMencari && !_sedangMencari) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _cariGambarAlternatif();
@@ -170,6 +174,10 @@ class _WisataImageState extends State<WisataImage> {
         fadeInDuration: Duration.zero,
         placeholder: (context, url) => _placeholder(),
         errorWidget: (context, url, error) {
+          if (widget.fallbackAsset?.isNotEmpty == true) {
+            return _placeholder();
+          }
+
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _cariGambarAlternatif();
           });

@@ -142,8 +142,14 @@ class Wisata {
     if (kataKunci.contains('raja ampat')) {
       return 'assets/images/rajaampat.jpg';
     }
+    if (kataKunci.contains('merauke') || kataKunci.contains('papua')) {
+      return 'assets/images/rajaampat.jpg';
+    }
     if (kataKunci.contains('labuan bajo') || kataKunci.contains('kupang')) {
       return 'assets/images/labuanbajo.jpg';
+    }
+    if (kataKunci.contains('sumbawa')) {
+      return 'assets/images/pantaikuta.jpg';
     }
     if (kataKunci.contains('rinjani')) {
       return 'assets/images/gunungrinjani.jpg';

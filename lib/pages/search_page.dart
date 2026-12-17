@@ -241,14 +241,24 @@ class _SearchPageState extends State<SearchPage> {
             child: TextField(
               controller: _searchController,
               autofocus: true,
+              cursorColor: const Color(0xFF111A3A),
+              style: const TextStyle(
+                color: Color(0xFF111A3A),
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
               onSubmitted: (value) {
                 _lakukanPencarian(value);
               },
               decoration: InputDecoration(
                 hintText: 'Mau ke mana?',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: const TextStyle(
+                  color: Color(0x99111A3A),
+                  fontWeight: FontWeight.w600,
+                ),
+                prefixIcon: const Icon(Icons.search, color: Color(0xFF111A3A)),
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear),
+                  icon: const Icon(Icons.clear, color: Color(0xFF111A3A)),
                   onPressed: () {
                     _searchController.clear();
                     _lakukanPencarian('');

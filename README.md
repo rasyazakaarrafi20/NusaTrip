@@ -6,6 +6,7 @@ NusaTrip merupakan aplikasi berbasis Flutter yang dirancang untuk membantu pengg
 
 Aplikasi ini awalnya dikembangkan sebagai aplikasi web berbasis Flutter dan kemudian dikembangkan ke platform Android dengan integrasi API, autentikasi, database cloud, serta berbagai package pendukung.
 
+---
 
 ## Fitur Utama
 
@@ -20,6 +21,7 @@ Aplikasi ini awalnya dikembangkan sebagai aplikasi web berbasis Flutter dan kemu
   - Pembuatan avatar kartun kustom menggunakan Fluttermoji.
 - Halaman About Us: Menampilkan profil anggota kelompok pengembang aplikasi.
 
+---
 
 ## Teknologi & Package yang Digunakan
 
@@ -30,6 +32,7 @@ Aplikasi ini awalnya dikembangkan sebagai aplikasi web berbasis Flutter dan kemu
 - Avatar Kustom: Fluttermoji
 - Flutter Gems: Supabase, Banner Homepage (ExploreBanner), dan komponen profil.
 
+---
 
 ## Tim Penyusun (Kelompok 3)
 
@@ -43,7 +46,7 @@ Program Studi S1 Teknik Informatika - Universitas Negeri Surabaya (UNESA)
 | 4 | Nila Nazatul Fafa | 25051204415 |
 | 5 | Rasya Zaka Arrafi | 25051204419 |
 
-
+---
 
 ## Lisensi
 Proyek ini dibuat untuk keperluan Praktikum Pemrograman Berbasis Platform (PBP), Program Studi S1 Teknik Informatika, Universitas Negeri Surabaya.
