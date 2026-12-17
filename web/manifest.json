@@ -1,11 +1,11 @@
 {
-    "name": "login_app",
-    "short_name": "login_app",
+    "name": "NusaTrip",
+    "short_name": "NusaTrip",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Jelajahi destinasi wisata Indonesia bersama NusaTrip.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
